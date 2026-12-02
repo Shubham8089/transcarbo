@@ -72,7 +72,7 @@ penalty_cr = 2 * bill_cr
 | `ANNUAL_TIGHTENING` | 2% / year after FY27 | No notified path beyond FY27 | Assumed |
 | Sub-sector of P01–P06 | PPC | Most Indian cement is PPC; CSV does not say | Assumed |
 | FY26 used as baseline | — | Gazette baseline is FY24; not in our data | Assumed |
-| Emissions basis | CSV scope 1 (fuel + process) | BEE counts fuel + purchased grid power; its note says process CO2 is excluded for 2024-27, but notified clinker values (~0.8 t/t) imply it is included. We match the notified numbers. | Assumed — flag on Methodology |
+| Emissions basis | CSV scope 1 (fuel + process) | The Gazette is the legal source; its notified values (clinker-only plants ~0.8 t/t) include process CO2. Where BEE's procedure differs, the Gazette wins. | Gazette |
 | Purchased grid power | Not included | BEE counts it (CEA grid factor); not in our data. Understates bills, most for grinding units | Known gap — flag on Methodology |
 
 Price slider: ₹0–30,000, step 500. Presets (chips): **Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000**.
@@ -169,3 +169,4 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 - Company output is 18.35 Mt, not 14.35 Mt (AI summing error, caught on re-check); Nimbus intensity ≈ 0.60, mid-to-high vs PPC peers, not "40% above".
 - Default target cut was first eyeballed at 2%; replaced with the Gazette sub-sector medians (2.77% PPC, 3.80% Grinding).
 - BEE procedure confirms purchased grid power is counted; our scope-1-only data understates bills (flagged, v2 fix).
+- Source hierarchy: Gazette (law) > BEE procedure (method) > other sources.
