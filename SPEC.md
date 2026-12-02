@@ -1,0 +1,166 @@
+# TransCarbo v1 — Build Spec
+
+Build exactly what is here. Anything not listed is out of scope. If something is unclear, stop and ask — do not guess.
+
+## 1. Problem and outcome
+
+Nimbus Cement's board, auditor and investors ask: *"What will carbon cost us, today and by 2040?"*
+India's Carbon Credit Trading Scheme (CCTS) answers part of that today: under the **GHG Emission Intensity Target Rules, 2025** (Gazette S.O. 739(E), 8 Oct 2025) every listed cement plant has a CO2-per-tonne target, and must buy carbon credits for any shortfall.
+
+**v1 answers, for all 9 plants:** how much Nimbus will pay for carbon credits now and in 2040, which plants drive it, why, and how Nimbus compares to real Indian plants.
+
+| User | Role | Outcome |
+|---|---|---|
+| Meera Iyer, Head of Sustainability | Prepares and presents | One defensible number, explainable live |
+| CFO | Owns the cash | ₹ cr and % of revenue to budget |
+| Board / investors | Read only | Size, concentration, priority plants |
+| Auditor | Verifies | Every number traceable to data, formula or labelled assumption |
+
+**Scope:** transition risk only. Physical risk (floods, heat, water, cyclones) is v2 and is stated once on Overview and on Methodology. No "coming soon" UI anywhere.
+
+## 2. Rules the engine implements (from the Gazette)
+
+- **Intensity** = plant CO2 (t) ÷ plant equivalent output (t).
+- **Credits to buy** = (achieved intensity − target) × equivalent output. *(Rule 5(3))*
+- **Credits earned** if achieved < target: (target − achieved) × output. *(Rule 5(2))*
+- **Penalty** if credits are not bought = **2 × average credit price** of that cycle. *(Rule 6)*
+- Each plant is compared only within its own **sub-sector** (Integrated plants → Portland Pozzolana Cement; grinding units → Grinding).
+
+## 3. Data
+
+| File | Source | Use |
+|---|---|---|
+| `data/nimbus_cement_plants.csv` | Assignment (real for this exercise) | All plant inputs |
+| `data/gazette_cement_targets_2025.csv` | Gazette Table 2, 186 cement plants, extracted | Peer benchmarks, sub-sector medians |
+
+Both load at build time. Uploaded data replaces the Nimbus CSV in the browser only (§6).
+
+## 4. Engine (one pure module, `utils/engine.ts`)
+
+Per plant:
+
+```
+if plant_type == "Integrated":
+    clinker_factor   = (clinker_produced - clinker_shipped) / cement_output
+    equivalent_output = cement_output + clinker_shipped / clinker_factor      # Mt
+else:  # "Grinding unit"
+    equivalent_output = cement_output                                          # Mt
+
+intensity  = (scope1_co2_kt / 1000) / equivalent_output                        # t CO2 / t
+target_fy27 = official_target if uploaded else intensity * (1 - SUBSECTOR_CUT[sub_sector])
+target_2040 = target_fy27 * (1 - ANNUAL_TIGHTENING) ** (2040 - 2027)
+
+gap_kt(target) = (intensity - target) * equivalent_output * 1000               # +ve = must buy, -ve = earns
+bill_cr(target, price) = gap_kt * 1000 * price / 1e7                           # ₹ crore
+penalty_cr = 2 * bill_cr
+```
+
+- **Today** view = `target_fy27` with today's price. **2040** view = `target_2040` with the 2040 price. CO2 and output held at FY26.
+- Shipped clinker is counted at the plant that makes it (no double counting); grinding units count only their own CO2.
+- Company totals = sum of plants. `% of revenue` = bill ÷ total revenue (₹9,658 cr).
+
+### Constants (`utils/assumptions.ts`, each with label + source shown in UI)
+
+| Constant | Value | Basis | Label |
+|---|---|---|---|
+| `PRICE_TODAY` | ₹1,000 / t | No CCTS trading price yet | Assumed carbon credit price |
+| `PRICE_2040` | ₹8,000 / t (~$95) | NGFS Phase V, delayed transition range | Assumed — to verify in NGFS Scenario Explorer |
+| `PRICE_STRESS` | ₹25,000 / t (~$300) | NGFS Phase V: ~$300 by 2035 for net zero | Stress case |
+| `SUBSECTOR_CUT` | PPC 2.77%, Grinding 3.80% | Median cut, 2023-24 → 2026-27, Gazette Table 2 | Derived from Gazette |
+| `ANNUAL_TIGHTENING` | 2% / year after FY27 | No notified path beyond FY27 | Assumed |
+| Sub-sector of P01–P06 | PPC | Most Indian cement is PPC; CSV does not say | Assumed |
+| FY26 used as baseline | — | Gazette baseline is FY24; not in our data | Assumed |
+
+Price slider: ₹0–30,000, step 500. Presets (chips): **Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000**.
+
+## 5. Screens (Nuxt 3, three routes, shared shell)
+
+Look: Pactbase style — white background, light-grey left sidebar, cards with 1px borders, Inter, red/amber/green dots. Desktop first; must not break at 1280px or on a tablet.
+
+**Shell:** left sidebar (TransCarbo logo, Overview, Plants, Methodology, Upload data). Top bar: breadcrumb, data source chip ("Nimbus sample data" or "Uploaded: file.xlsx").
+
+### 5.1 Overview `/`
+1. One line: *"Transition risk: the cost of India's carbon market (CCTS). Physical climate risk is planned next."*
+2. **Headline card:** `₹X cr today → ₹Y cr by 2040`, `Y` as % of revenue. Under it, smaller: *"If credits aren't bought, penalty: ₹2X / ₹2Y cr"*.
+3. **Controls:** Today ↔ 2040 toggle, price chips, price slider. All numbers update live.
+4. **Map of India** with 9 dots; size = bill, colour = RAG. Hover: name + ₹. Click → plant drawer.
+5. **Top plants card:** ranked list, worst first, RAG dot, ₹, share of total. "View all" → Plants.
+6. **Peer card:** Nimbus integrated intensity vs PPC median (0.58), grinding vs Grinding median (0.023).
+
+### 5.2 Plants `/plants`
+- Table: rank, plant, type tag, CO2 kt, intensity, target (tag "Assumed" or "Official"), gap kt, bill ₹ cr, % of plant revenue, RAG.
+- Toggle **Absolute (₹) ↔ Intensity**: re-sorts by bill or by intensity.
+- Same Today/2040 + price controls (shared state).
+- Row click → **plant drawer**: the numbers above; "Why exposed" (CSV `notes` + top driver, e.g. "Captive 40 MW coal plant — its CO2 is in scope 1"); nearest real peer from the Gazette (§7); clinker dependency line for P01/P06/P07/P08/P09 (e.g. "P07 grinds 1.12 Mt of clinker from P01 — its costs rise if P01's do"). Text only, no cost reallocation.
+
+### 5.3 Methodology `/methodology`
+Formula (§4), the Gazette rules (§2) with citation, every constant with value + source + label, data sources, the v2 list (§9), and "Assumed vs Official" explained.
+
+### 5.4 Upload `/upload`
+- **Download template** (`.xlsx`): Nimbus CSV columns + optional `official_target_gei_fy2026_27`, prefilled with the 9 plants.
+- **Upload** `.xlsx` or `.csv`. Parsed in the browser (SheetJS). **Nothing is sent to a server** — say so on the page.
+- Validate: required columns present, numbers numeric and ≥ 0, `plant_type` ∈ {Integrated, Grinding unit}, clinker_shipped ≤ clinker_produced. Errors list row + column + reason; nothing loads on error.
+- On success: all screens use the uploaded data; plants with a target show "Official". "Reset to sample data" button. Keep in memory only (no localStorage).
+
+**RAG rule:** plant's share of the company bill — red ≥15%, amber 5–15%, green <5%.
+
+## 6. Stack
+
+- Nuxt 3 + TypeScript + Tailwind, `nuxt generate` (static), deployed on Vercel, no login, no backend.
+- Map: `d3-geo` + an India GeoJSON that follows the official Survey of India boundary (e.g. datameet "India composite"). No tile services or API keys.
+- Upload: `xlsx` (SheetJS). Tests: Vitest for `engine.ts` only.
+- No other libraries without asking.
+
+## 7. Peers (curated, same sub-sector, from the Gazette)
+
+| Nimbus | Peer (registration no.) | Peer baseline FY24 |
+|---|---|---|
+| P01 Chittorgarh | JK Cement, Nimbahera (CMTOE012RJ) | 0.4896 |
+| P02 Satna | Reliance Cement, Maihar (CMTOE019MP) | 0.5923 |
+| P03 Chandrapur | UltraTech Awarpur (CMTOE056MH) | 0.5808 |
+| P04 Nalgonda | Rain Cement, Nalgonda (CMTOE033TG) | 0.5909 |
+| P05 Ariyalur | TANCEM, Ariyalur (CMTOE010TN) | 0.4797 |
+| P06 Baloda Bazar | Shree Cement, Raipur (CMTOE006CG) | 0.4694 |
+| P07 Mundra | UltraTech Wanakbori GU (CGUOE034GJ) | 0.0282 |
+| P08 Paradip | Kapilas Cement, Cuttack (CGUOE045OD) | 0.0368 |
+| P09 Durgapur | Durgapur Cement Works (CGUOE051WB) | 0.0358 |
+
+## 8. Acceptance tests (Vitest, tolerance ±0.5%)
+
+| Check | Expected |
+|---|---|
+| P01 equivalent output | 4.900 Mt |
+| P06 equivalent output | 4.437 Mt |
+| P01 intensity | 0.6378 |
+| P07 intensity | 0.0200 |
+| P01 target FY27 / 2040 | 0.6201 / 0.4769 |
+| P01 bill today (₹1,000) | ₹8.66 cr |
+| P01 bill 2040 (₹8,000) | ₹630.7 cr |
+| Company bill today | ₹30.4 cr |
+| Company bill 2040 | ₹2,206.8 cr (22.8% of revenue) |
+| Company bill 2040 stress (₹25,000) | ₹6,896 cr |
+| Penalty = 2 × bill | always |
+| Ranking 2040, worst first | P01, P06, P02, P03, P04, P05, P07, P09, P08 |
+| RAG | Red: P01, P06, P02 · Amber: P03, P04, P05 · Green: P07–P09 |
+| Uploaded official target for P01 = 0.60 | P01 bill today = (0.6378−0.60)×4.90×1000 kt × ₹1,000 ≈ ₹18.5 cr, tag "Official" |
+| Upload with text in `scope1_co2_fy2025_26_kt` | Error names row + column; data unchanged |
+
+Manual checks: opens on Vercel without login; every ₹ updates when the price moves; every assumption on screen has a label; physical-risk line visible on Overview.
+
+## 9. Out of scope (v2 and why)
+
+| Item | Why not v1 |
+|---|---|
+| Physical risk | Needs real hazard data and weighting we won't fake |
+| Scope 2 (grid power) and scope 3 | Not in the data; CCTS's treatment of purchased power to be verified |
+| Abatement / what-if decarbonisation | Answers "what to do", a separate product step |
+| Editing targets in the table | Upload covers it; one path is simpler |
+| Auth, multi-user, saving, PDF export, present mode | Not needed to answer the board's question |
+| Reallocating P01/P06 cost to grinding units | Accounting judgment; text note only |
+
+## 10. Decision log (corrections made during scoping)
+
+- Dropped "every tonne charged" worst case — CCTS charges only the gap above target (Rules 4–5).
+- Grinding units are covered by the Rules (sub-sector "Grinding"), not zero.
+- Company output is 18.35 Mt, not 14.35 Mt (AI summing error, caught on re-check); Nimbus intensity ≈ 0.60, mid-to-high vs PPC peers, not "40% above".
+- Default target cut was first eyeballed at 2%; replaced with the Gazette sub-sector medians (2.77% PPC, 3.80% Grinding).
