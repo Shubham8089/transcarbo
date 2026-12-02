@@ -5,7 +5,7 @@ Build exactly what is here. Anything not listed is out of scope. If something is
 ## 1. Problem and outcome
 
 Nimbus Cement's board, auditor and investors ask: *"What will carbon cost us, today and by 2040?"*
-India's Carbon Credit Trading Scheme (CCTS) answers part of that today: under the **GHG Emission Intensity Target Rules, 2025** (Gazette S.O. 739(E), 8 Oct 2025) every listed cement plant has a CO2-per-tonne target, and must buy carbon credits for any shortfall.
+India's Carbon Credit Trading Scheme (CCTS) answers part of that today: under the **GHG Emission Intensity Target Rules, 2025** (Gazette G.S.R. 739(E), 8 Oct 2025) every listed cement plant has a CO2-per-tonne target, and must buy carbon credits for any shortfall.
 
 **v1 answers, for all 9 plants:** how much Nimbus will pay for carbon credits now and in 2040, which plants drive it, why, and how Nimbus compares to real Indian plants.
 
@@ -32,6 +32,7 @@ India's Carbon Credit Trading Scheme (CCTS) answers part of that today: under th
 |---|---|---|
 | `data/nimbus_cement_plants.csv` | Assignment (real for this exercise) | All plant inputs |
 | `data/gazette_cement_targets_2025.csv` | Gazette Table 2, 186 cement plants, extracted | Peer benchmarks, sub-sector medians |
+| `docs/gazette_ghg_intensity_rules_2025.md` | Gazette rules text + full cement schedule | Reference for rules and citations |
 
 Both load at build time. Uploaded data replaces the Nimbus CSV in the browser only (§6).
 
