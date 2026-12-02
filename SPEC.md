@@ -33,6 +33,7 @@ India's Carbon Credit Trading Scheme (CCTS) answers part of that today: under th
 | `data/nimbus_cement_plants.csv` | Assignment (real for this exercise) | All plant inputs |
 | `data/gazette_cement_targets_2025.csv` | Gazette Table 2, 186 cement plants, extracted | Peer benchmarks, sub-sector medians |
 | `docs/gazette_ghg_intensity_rules_2025.md` | Gazette rules text + full cement schedule | Reference for rules and citations |
+| `docs/bee_ccts_compliance_procedure.md` | BEE Detailed Procedure for Compliance Mechanism | What emissions count, how intensity is calculated |
 
 Both load at build time. Uploaded data replaces the Nimbus CSV in the browser only (§6).
 
@@ -71,6 +72,8 @@ penalty_cr = 2 * bill_cr
 | `ANNUAL_TIGHTENING` | 2% / year after FY27 | No notified path beyond FY27 | Assumed |
 | Sub-sector of P01–P06 | PPC | Most Indian cement is PPC; CSV does not say | Assumed |
 | FY26 used as baseline | — | Gazette baseline is FY24; not in our data | Assumed |
+| Emissions basis | CSV scope 1 (fuel + process) | BEE counts fuel + purchased grid power; its note says process CO2 is excluded for 2024-27, but notified clinker values (~0.8 t/t) imply it is included. We match the notified numbers. | Assumed — flag on Methodology |
+| Purchased grid power | Not included | BEE counts it (CEA grid factor); not in our data. Understates bills, most for grinding units | Known gap — flag on Methodology |
 
 Price slider: ₹0–30,000, step 500. Presets (chips): **Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000**.
 
@@ -92,7 +95,7 @@ Look: Pactbase style — white background, light-grey left sidebar, cards with 1
 - Table: rank, plant, type tag, CO2 kt, intensity, target (tag "Assumed" or "Official"), gap kt, bill ₹ cr, % of plant revenue, RAG.
 - Toggle **Absolute (₹) ↔ Intensity**: re-sorts by bill or by intensity.
 - Same Today/2040 + price controls (shared state).
-- Row click → **plant drawer**: the numbers above; "Why exposed" (CSV `notes` + top driver, e.g. "Captive 40 MW coal plant — its CO2 is in scope 1"); nearest real peer from the Gazette (§7); clinker dependency line for P01/P06/P07/P08/P09 (e.g. "P07 grinds 1.12 Mt of clinker from P01 — its costs rise if P01's do"). Text only, no cost reallocation.
+- Row click → **plant drawer**: the numbers above; "Why exposed" (CSV `notes` + top driver, e.g. "Captive 40 MW coal plant — its CO2 is in scope 1"); "Levers the rules reward" — static text from BEE §3.4(3): biomass and waste-derived fuels, renewable power, carbon capture, and exported power are not counted; nearest real peer from the Gazette (§7); clinker dependency line for P01/P06/P07/P08/P09 (e.g. "P07 grinds 1.12 Mt of clinker from P01 — its costs rise if P01's do"). Text only, no cost reallocation.
 
 ### 5.3 Methodology `/methodology`
 Formula (§4), the Gazette rules (§2) with citation, every constant with value + source + label, data sources, the v2 list (§9), and "Assumed vs Official" explained.
@@ -153,7 +156,7 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 | Item | Why not v1 |
 |---|---|
 | Physical risk | Needs real hazard data and weighting we won't fake |
-| Scope 2 (grid power) and scope 3 | Not in the data; CCTS's treatment of purchased power to be verified |
+| Purchased grid power (counted by CCTS) and scope 3 | Not in the data; v2 adds an electricity (MWh) upload column × CEA grid factor |
 | Abatement / what-if decarbonisation | Answers "what to do", a separate product step |
 | Editing targets in the table | Upload covers it; one path is simpler |
 | Auth, multi-user, saving, PDF export, present mode | Not needed to answer the board's question |
@@ -165,3 +168,4 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 - Grinding units are covered by the Rules (sub-sector "Grinding"), not zero.
 - Company output is 18.35 Mt, not 14.35 Mt (AI summing error, caught on re-check); Nimbus intensity ≈ 0.60, mid-to-high vs PPC peers, not "40% above".
 - Default target cut was first eyeballed at 2%; replaced with the Gazette sub-sector medians (2.77% PPC, 3.80% Grinding).
+- BEE procedure confirms purchased grid power is counted; our scope-1-only data understates bills (flagged, v2 fix).
