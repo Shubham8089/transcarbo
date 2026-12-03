@@ -35,7 +35,7 @@ India's Carbon Credit Trading Scheme (CCTS) answers part of that today: under th
 | `docs/gazette_ghg_intensity_rules_2025.md` | Gazette rules text + full cement schedule | Reference for rules and citations |
 | `docs/bee_ccts_compliance_procedure.md` | BEE Detailed Procedure for Compliance Mechanism | What emissions count, how intensity is calculated |
 
-Both load at build time. Uploaded data replaces the Nimbus CSV in the browser only (§6).
+The two CSVs load at build time. Uploaded data replaces the Nimbus CSV in the browser only (§5.4).
 
 ## 4. Engine (one pure module, `utils/engine.ts`)
 
@@ -60,6 +60,8 @@ penalty_cr = 2 * bill_cr
 - **Today** view = `target_fy27` with today's price. **2040** view = `target_2040` with the 2040 price. CO2 and output held at FY26.
 - Shipped clinker is counted at the plant that makes it (no double counting); grinding units count only their own CO2.
 - Company totals = sum of plants. `% of revenue` = bill ÷ total revenue (₹9,658 cr).
+- A negative gap means the plant **earns** credits: show it as "Earns ₹X cr" in green, net it into the company total, and give it RAG green with no share-of-bill %.
+- "Today" is labelled **"FY2026-27 (first full compliance year)"**: the Gazette's FY2025-26 targets cover only Sep 2025–Mar 2026 (Gazette Note 2).
 
 ### Constants (`utils/assumptions.ts`, each with label + source shown in UI)
 
@@ -75,9 +77,9 @@ penalty_cr = 2 * bill_cr
 | Emissions basis | CSV scope 1 (fuel + process) | The Gazette is the legal source; its notified values (clinker-only plants ~0.8 t/t) include process CO2. Where BEE's procedure differs, the Gazette wins. | Gazette |
 | Purchased grid power | Not included | BEE counts it (CEA grid factor); not in our data. Understates bills, most for grinding units | Known gap — flag on Methodology |
 
-Price slider: ₹0–30,000, step 500. Presets (chips): **Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000**.
+Price slider: ₹0–30,000, step 500. Presets (chips): **Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000**. Today and 2040 each keep their own price; the slider edits the price of the view on screen. Defaults: Today = ₹1,000, 2040 = ₹8,000.
 
-## 5. Screens (Nuxt 3, three routes, shared shell)
+## 5. Screens (Nuxt 3, four routes, shared shell)
 
 Look: Pactbase style — white background, light-grey left sidebar, cards with 1px borders, Inter, red/amber/green dots. Desktop first; must not break at 1280px or on a tablet.
 
@@ -89,7 +91,7 @@ Look: Pactbase style — white background, light-grey left sidebar, cards with 1
 3. **Controls:** Today ↔ 2040 toggle, price chips, price slider. All numbers update live.
 4. **Map of India** with 9 dots; size = bill, colour = RAG. Hover: name + ₹. Click → plant drawer.
 5. **Top plants card:** ranked list, worst first, RAG dot, ₹, share of total. "View all" → Plants.
-6. **Peer card:** Nimbus integrated intensity vs PPC median (0.58), grinding vs Grinding median (0.023).
+6. **Peer card:** Nimbus integrated intensity (sum of P01–P06 CO2 ÷ sum of their equivalent output = 0.604) vs Gazette PPC median baseline (0.580); Nimbus grinding (0.020) vs Gazette Grinding median (0.023).
 
 ### 5.2 Plants `/plants`
 - Table: rank, plant, type tag, CO2 kt, intensity, target (tag "Assumed" or "Official"), gap kt, bill ₹ cr, % of plant revenue, RAG.
@@ -102,7 +104,7 @@ Formula (§4), the Gazette rules (§2) with citation, every constant with value 
 
 ### 5.4 Upload `/upload`
 - **Download template** (`.xlsx`): Nimbus CSV columns + optional `official_target_gei_fy2026_27`, prefilled with the 9 plants.
-- **Upload** `.xlsx` or `.csv`. Parsed in the browser (SheetJS). **Nothing is sent to a server** — say so on the page.
+- **Upload** `.xlsx` or `.csv`. Parsed in the browser (ExcelJS for .xlsx, PapaParse for .csv). **Nothing is sent to a server** — say so on the page.
 - Validate: required columns present, numbers numeric and ≥ 0, `plant_type` ∈ {Integrated, Grinding unit}, clinker_shipped ≤ clinker_produced. Errors list row + column + reason; nothing loads on error.
 - On success: all screens use the uploaded data; plants with a target show "Official". "Reset to sample data" button. Keep in memory only (no localStorage).
 
@@ -112,7 +114,8 @@ Formula (§4), the Gazette rules (§2) with citation, every constant with value 
 
 - Nuxt 3 + TypeScript + Tailwind, `nuxt generate` (static), deployed on Vercel, no login, no backend.
 - Map: `d3-geo` + an India GeoJSON that follows the official Survey of India boundary (e.g. datameet "India composite"). No tile services or API keys.
-- Upload: `xlsx` (SheetJS). Tests: Vitest for `engine.ts` only.
+- Upload and template: `exceljs`; CSV: `papaparse`. (The npm `xlsx` package is outdated with known advisories; SheetJS's own CDN is not reachable here.) Tests: Vitest for `engine.ts` only.
+- Deploy: Vercel's GitHub integration on `main` (repo owner connects it once in the Vercel dashboard); no tokens in the repo.
 - No other libraries without asking.
 
 ## 7. Peers (curated, same sub-sector, from the Gazette)
@@ -170,3 +173,4 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 - Default target cut was first eyeballed at 2%; replaced with the Gazette sub-sector medians (2.77% PPC, 3.80% Grinding).
 - BEE procedure confirms purchased grid power is counted; our scope-1-only data understates bills (flagged, v2 fix).
 - Source hierarchy: Gazette (law) > BEE procedure (method) > other sources.
+- Upload library switched from SheetJS to ExcelJS + PapaParse (outdated npm package, CDN unreachable).
