@@ -4,6 +4,7 @@ const { sourceName } = useCarbon()
 const nav = [
   { to: '/', label: 'Overview' },
   { to: '/plants', label: 'Plants' },
+  { to: '/report', label: 'Report' },
   { to: '/methodology', label: 'Methodology' },
   { to: '/upload', label: 'Upload data' },
 ]

@@ -1,96 +1,72 @@
 <script setup lang="ts">
 import { RAG_AMBER, RAG_RED } from '~/utils/assumptions'
-import { SUBSECTOR_MEDIAN_BASELINE } from '~/utils/peers'
-import { fmtBill, fmtCr, fmtIntensity, fmtPct, fmtPrice } from '~/utils/format'
-import type { Plant } from '~/utils/data'
+import { fmtBill, fmtPct, fmtPrice } from '~/utils/format'
+import type { Rag } from '~/utils/engine'
 
-const { plants, ranked, view, price, price2040, results2040, todayBill, bill2040, revenue } = useCarbon()
-const selectedId = ref<string | null>(null)
-const mode = ref<'list' | 'map'>('list')
-const selected = computed(() => ranked.value.find((r) => r.plant.id === selectedId.value) ?? ranked.value[0])
+const { plants, results2040, todayBill, bill2040, revenue, priceToday, price2040 } = useCarbon()
 
-// Plants that drive the 2040 bill (red = 15% or more of it).
-const drivers = computed(() => results2040.value.filter((r) => r.rag === 'red'))
-const driverShare = computed(() => drivers.value.reduce((s, r) => s + r.share, 0))
+const integrated = computed(() => plants.value.filter((p) => p.type === 'Integrated').length)
+const states = computed(() => new Set(plants.value.map((p) => p.state)).size)
 
-// Company-level intensity of one plant type, for the peer comparison.
-const groupIntensity = (type: Plant['type']) => {
-  const group = ranked.value.filter((r) => r.plant.type === type)
-  if (!group.length) return undefined
-  return group.reduce((s, r) => s + r.plant.co2Kt, 0) / 1000 / group.reduce((s, r) => s + r.equivalentMt, 0)
-}
-const integrated = computed(() => groupIntensity('Integrated'))
-const peerDelta = computed(() => (integrated.value === undefined ? 0 : integrated.value / SUBSECTOR_MEDIAN_BASELINE.PPC - 1))
-const peerRows = computed(() => [
-  { label: 'Integrated plants', nimbus: integrated.value, median: SUBSECTOR_MEDIAN_BASELINE.PPC, peers: 'notified PPC cement plants' },
-  { label: 'Grinding units', nimbus: groupIntensity('Grinding unit'), median: SUBSECTOR_MEDIAN_BASELINE.Grinding, peers: 'notified grinding units' },
-].filter((r) => r.nimbus !== undefined))
-const hasCoordinates = computed(() => plants.value.some((p) => p.lat !== undefined && p.lon !== undefined))
-const viewLabel = computed(() => (view.value === 'today' ? 'FY2026-27' : '2040'))
-const print = () => window.print()
+// Share of the 2040 bill held by a group of plants (never below zero for display).
+const shareOf = (rows: { billCr: number }[]) => (bill2040.value > 0 ? Math.max(rows.reduce((s, r) => s + r.billCr, 0), 0) / bill2040.value : 0)
+const pct = (share: number) => fmtPct(share, share < 0.1 ? 1 : 0)
+
+const byType = computed(() =>
+  (['Integrated', 'Grinding unit'] as const).map((type, i) => {
+    const rows = results2040.value.filter((r) => r.plant.type === type)
+    return {
+      label: type === 'Integrated' ? 'Integrated plants' : 'Grinding units',
+      share: shareOf(rows),
+      colour: ['bg-blue-600', 'bg-slate-400'][i],
+      note: `${rows.length} plants · ${pct(shareOf(rows))} of the 2040 bill`,
+    }
+  }),
+)
+
+const exposureGroups: { rag: Rag; label: string; colour: string }[] = [
+  { rag: 'red', label: `High (${fmtPct(RAG_RED, 0)}+ of the bill)`, colour: 'bg-red-500' },
+  { rag: 'amber', label: `Medium (${fmtPct(RAG_AMBER, 0)}–${fmtPct(RAG_RED, 0)})`, colour: 'bg-amber-400' },
+  { rag: 'green', label: `Low (under ${fmtPct(RAG_AMBER, 0)})`, colour: 'bg-green-500' },
+]
+const byExposure = computed(() =>
+  exposureGroups.map((g) => {
+    const rows = results2040.value.filter((r) => r.rag === g.rag).sort((x, y) => y.billCr - x.billCr)
+    return { label: g.label, share: shareOf(rows), colour: g.colour, note: `${rows.length} plants${rows.length ? ` (${rows.map((r) => r.plant.id).join(', ')})` : ''} · ${pct(shareOf(rows))}` }
+  }),
+)
 </script>
 
 <template>
-  <div class="flex items-start justify-between gap-6">
-    <div class="space-y-2">
-      <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Transition risk · India's carbon market (CCTS) · physical climate risk is planned next</p>
-      <h1 class="text-xl font-semibold leading-snug">
-        Carbon credits cost Nimbus <span class="text-blue-700">{{ fmtBill(todayBill) }}</span> today ({{ fmtPct(todayBill / revenue) }} of revenue)
-        and <span class="text-blue-700">{{ fmtBill(bill2040) }}</span> by 2040 at {{ fmtPrice(price2040) }} per tonne, {{ fmtPct(bill2040 / revenue) }} of revenue.
-        <span v-if="drivers.length" class="font-normal text-slate-600">{{ drivers.length }} of {{ plants.length }} plants drive {{ fmtPct(driverShare, 0) }} of the 2040 bill.</span>
-      </h1>
-    </div>
-    <button class="shrink-0 rounded-md border border-slate-300 px-3 py-2 text-sm print:hidden" @click="print">Print / save as PDF</button>
+  <div class="space-y-2">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Transition risk · India's carbon market (CCTS) · physical climate risk is planned next</p>
+    <h1 class="text-xl font-semibold">Nimbus Cement: what carbon will cost</h1>
   </div>
 
-  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    <KpiCard label="Today (FY2026-27)" :value="fmtBill(todayBill)" :sub="`${fmtPct(todayBill / revenue)} of revenue`" hint="Expected cost of carbon credits for the first full compliance year, at the assumed price." />
-    <KpiCard label="By 2040" :value="fmtBill(bill2040)" :sub="`at ${fmtPrice(price2040)} / t${todayBill > 0 ? ` · ${(bill2040 / todayBill).toFixed(0)}× today` : ''}`" hint="Same calculation with targets tightened 2% a year and the assumed 2040 price." />
-    <KpiCard label="2040 as % of revenue" :value="fmtPct(bill2040 / revenue)" :sub="`of ${fmtCr(revenue)} FY2025-26 revenue`" />
-    <KpiCard v-if="integrated !== undefined" label="Intensity vs peers" :value="fmtIntensity(integrated)" :sub="`${peerDelta >= 0 ? '+' : ''}${(peerDelta * 100).toFixed(0)}% vs ${fmtIntensity(SUBSECTOR_MEDIAN_BASELINE.PPC)} peer median (integrated)`" hint="CO2 per tonne of cement across Nimbus integrated plants, compared with the median of real notified plants of the same type." />
+  <div class="grid gap-3 sm:grid-cols-3">
+    <KpiCard label="Total plants" :value="String(plants.length)" :sub="`${integrated} integrated · ${plants.length - integrated} grinding units · ${states} states`" />
+    <KpiCard
+      label="Expected bill this year"
+      :value="fmtBill(todayBill)"
+      :sub="`${fmtPct(todayBill / revenue)} of revenue · FY2026-27 at ${fmtPrice(priceToday)} / t`"
+      hint="Expected cost of carbon credits for the first full compliance year, at the assumed price."
+    />
+    <KpiCard
+      label="Expected bill by 2040"
+      :value="fmtBill(bill2040)"
+      :sub="`${fmtPct(bill2040 / revenue)} of revenue · at ${fmtPrice(price2040)} / t`"
+      hint="Same calculation with targets tightened 2% a year and the assumed 2040 price."
+    />
   </div>
 
-  <ControlBar />
-
-  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-    <section class="rounded-lg border border-slate-200 p-5">
-      <div class="mb-3 flex items-center justify-between gap-3">
-        <h2 class="font-semibold">Where the bill comes from</h2>
-        <div class="inline-flex rounded-md border border-slate-200 p-0.5 text-sm print:hidden">
-          <button class="rounded px-3 py-1" :class="mode === 'list' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="mode = 'list'">List</button>
-          <button
-            class="rounded px-3 py-1 disabled:cursor-not-allowed disabled:opacity-40"
-            :class="mode === 'map' ? 'bg-blue-600 text-white' : 'text-slate-600'"
-            :disabled="!hasCoordinates"
-            :title="hasCoordinates ? '' : 'Add latitude and longitude columns to the upload to see the map'"
-            @click="mode = 'map'"
-          >Map</button>
-        </div>
-      </div>
-      <p class="mb-3 text-xs text-slate-500">{{ viewLabel }} at {{ fmtPrice(price) }} per tonne. Select a plant to see why.</p>
-      <PlantBars v-if="mode === 'list' || !hasCoordinates" :selected-id="selected.plant.id" @select="selectedId = $event" />
-      <PlantMap v-else :selected-id="selected.plant.id" @select="selectedId = $event" />
-      <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-        <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />{{ fmtPct(RAG_RED, 0) }}+ of Nimbus bill</span>
-        <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-amber-400" />{{ fmtPct(RAG_AMBER, 0) }}–{{ fmtPct(RAG_RED, 0) }}</span>
-        <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-green-500" />under {{ fmtPct(RAG_AMBER, 0) }}</span>
-        <span v-if="mode === 'map' && hasCoordinates">Dot size = bill</span>
-      </p>
-    </section>
-    <div class="lg:sticky lg:top-4"><PlantDetail :result="selected" /></div>
-  </div>
-
-  <section class="rounded-lg border border-slate-200 p-5">
-    <h2 class="mb-3 font-semibold">Nimbus vs notified peers (CO2 per tonne, FY2023-24 baseline)</h2>
-    <table class="w-full text-sm">
-      <thead class="text-left text-slate-500"><tr><th class="py-1">Group</th><th>Nimbus (FY2025-26)</th><th>Peer median</th></tr></thead>
-      <tbody>
-        <tr v-for="r in peerRows" :key="r.label" class="border-t border-slate-100">
-          <td class="py-2">{{ r.label }}</td>
-          <td>{{ fmtIntensity(r.nimbus!) }}</td>
-          <td>{{ fmtIntensity(r.median) }} <span class="text-xs text-slate-500">({{ r.peers }})</span></td>
-        </tr>
-      </tbody>
-    </table>
+  <section class="space-y-6 rounded-lg border border-slate-200 p-5">
+    <h2 class="font-semibold">Plant split by category</h2>
+    <SplitBar title="By type" :segments="byType" />
+    <SplitBar title="By exposure (share of the 2040 bill)" :segments="byExposure" />
   </section>
+
+  <p class="text-sm text-slate-600">
+    Prices are assumptions. Change them and see where the bill comes from in the <NuxtLink to="/report" class="text-blue-700 underline">Report</NuxtLink>,
+    or open <NuxtLink to="/plants" class="text-blue-700 underline">Plants</NuxtLink> for plant-by-plant detail.
+  </p>
 </template>
