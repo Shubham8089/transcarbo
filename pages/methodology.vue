@@ -64,6 +64,7 @@ bill (₹)  = gap × assumed credit price      penalty = 2 × bill</pre>
     <h2 class="font-semibold">Data sources</h2>
     <ul class="list-disc space-y-1 pl-5 text-slate-600">
       <li>Nimbus plant data: FY2025-26 CO2, output, clinker and revenue (sample data supplied for this exercise).</li>
+      <li>Map outline: "India boundaries" by the DataMeet India community (CC BY 4.0), simplified. For orientation only.</li>
       <li>Peer targets and baselines: Gazette of India, Extraordinary, G.S.R. 739(E), Table 2 (cement), 186 plants.</li>
       <li>Method: Bureau of Energy Efficiency, Detailed Procedure for Compliance Mechanism under the Indian Carbon Market.</li>
       <li>Where the two differ, the Gazette is followed.</li>

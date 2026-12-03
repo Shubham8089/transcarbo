@@ -89,18 +89,17 @@ Look: Pactbase style — white background, light-grey left sidebar, cards with 1
 1. **Headline sentence** (auto-written from the numbers, updates with price): "Carbon credits cost Nimbus ₹X cr today (a% of revenue) and ₹Y cr by 2040 at ₹P per tonne, b% of revenue. N of 9 plants drive c% of the 2040 bill." Above it, one line: transition risk, physical climate risk is planned next. A "Print / save as PDF" button sits beside it.
 2. **Four KPI cards:** today's bill, 2040 bill (with "N× today"), 2040 as % of revenue, Nimbus integrated intensity vs the Gazette PPC median.
 3. **Scenario cards** (Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000; each sets view and price) and a price slider for the view on screen.
-4. **Bar chart "Where the bill comes from":** the 9 plants ranked worst first, coloured red/amber/green, with ₹ and share of the bill. Click a bar to choose the plant. Worst plant selected by default.
-5. **Plant detail panel** (§5.2) for the selected plant.
-6. **Peer table:** Nimbus integrated intensity (sum of P01–P06 CO2 ÷ sum of their equivalent output = 0.604) vs Gazette PPC median baseline (0.580); Nimbus grinding (0.020) vs Gazette Grinding median (0.023).
-7. **Footer** on every page: prices and post-FY2026-27 targets are assumptions; targets assumed unless uploaded; purchased grid power not included; link to Methodology.
+4. **Left/right split** (stacks on small screens). **Left:** "Where the bill comes from" with a **List | Map** toggle. *List* = the 9 plants ranked worst first as bars, coloured red/amber/green, with ₹ and share of the bill. *Map* = India outline with the 9 plants as dots (area = bill, colour = RAG, plant id label, selected plant named and ringed). Clicking a bar or a dot selects the plant. The worst plant is selected by default. The Map button is disabled if the data has no coordinates. **Right:** the plant detail panel (§5.2), sticky.
+5. **Peer table:** Nimbus integrated intensity (sum of P01–P06 CO2 ÷ sum of their equivalent output = 0.604) vs Gazette PPC median baseline (0.580); Nimbus grinding (0.020) vs Gazette Grinding median (0.023).
+6. **Footer** on every page: prices and post-FY2026-27 targets are assumptions; targets assumed unless uploaded; purchased grid power not included; link to Methodology.
 
 Jargon terms (intensity, target, credits to buy, expected bill, penalty case) carry plain-English hover hints. Print layout hides navigation and controls and shows the scenario as one line.
 
 ### 5.2 Plants `/plants`
-- Table: plant, type, intensity → target (tag "Assumed" or "Official"), bill ₹ cr, % of plant revenue, RAG. Negative bill shows "Earns ₹X cr" in green.
+- Left/right split like Overview. **Left:** table with columns plant (RAG dot, type underneath), intensity → target (an "Official" badge only on plants with an uploaded target), bill ₹ cr, % of plant revenue. Negative bill shows "Earns ₹X cr" in green. **Right:** the plant detail panel for the selected row (worst plant by default), sticky.
 - Toggle **Absolute (₹) ↔ Intensity**: re-sorts by bill or by intensity.
 - Same scenario cards and slider (shared state).
-- Row click → **plant detail panel** below the table, also used on Overview:
+- The **plant detail panel**, shared with Overview:
   - three number cards: expected bill (with penalty case), credits to buy (gap in kt), share of Nimbus bill (with share of Nimbus CO2);
   - an intensity scale: Nimbus intensity, target, and the nearest real peer (§7) on one zoomed axis, with the gap to target shaded;
   - bullets: intensity vs the sub-sector median; the plant's note from the data; clinker dependency for P01/P06/P07/P08/P09 (text only, no cost reallocation); levers the rules reward, from BEE §3.4(3): biomass and waste-derived fuels, renewable power, carbon capture and exported power are not counted.
@@ -111,7 +110,7 @@ Formula (§4), the Gazette rules (§2) with citation, every constant with value 
 ### 5.4 Upload `/upload`
 - **Download template** (`.xlsx`): Nimbus CSV columns + optional `official_target_gei_fy2026_27`, prefilled with the 9 plants.
 - **Upload** `.xlsx` or `.csv`. Parsed in the browser (ExcelJS for .xlsx, PapaParse for .csv). **Nothing is sent to a server** — say so on the page.
-- Validate: required columns present, numbers numeric and ≥ 0, `plant_type` ∈ {Integrated, Grinding unit}, clinker_shipped ≤ clinker_produced. Errors list row + column + reason; nothing loads on error.
+- Optional `latitude` and `longitude` columns place the plant on the map; both or neither, numeric. Validate: required columns present, numbers numeric and ≥ 0, `plant_type` ∈ {Integrated, Grinding unit}, clinker_shipped ≤ clinker_produced. Errors list row + column + reason; nothing loads on error.
 - On success: all screens use the uploaded data; plants with a target show "Official". "Reset to sample data" button. Keep in memory only (no localStorage).
 
 **RAG rule:** plant's share of the company bill — red ≥15%, amber 5–15%, green <5%.
@@ -119,6 +118,7 @@ Formula (§4), the Gazette rules (§2) with citation, every constant with value 
 ## 6. Stack
 
 - Nuxt 3 + TypeScript + Tailwind, `nuxt generate` (static), deployed on Vercel, no login, no backend.
+- Map: one SVG path of the India outline baked into `utils/indiaMap.ts` (DataMeet "India boundaries", CC BY 4.0, simplified to ~22 KB) plus a simple projection of latitude/longitude. No map library, tiles or API key. Orientation only; attribution on Methodology.
 - Upload and template: `exceljs`; CSV: `papaparse`. (The npm `xlsx` package is outdated with known advisories; SheetJS's own CDN is not reachable here.) Tests: Vitest for `engine.ts` only.
 - Deploy: Vercel's GitHub integration on `main` (repo owner connects it once in the Vercel dashboard); no tokens in the repo.
 - No other libraries without asking.
@@ -181,3 +181,4 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 - Upload library switched from SheetJS to ExcelJS + PapaParse (outdated npm package, CDN unreachable).
 - Map replaced by ranked plant tabs and the drawer by an inline panel (simpler; same information). `d3-geo` dropped; map can return in v2.
 - Overview redesigned for presenting: headline sentence, KPI cards, scenario cards and a ranked bar chart replace the plain tabs and table. Charts are plain CSS, no chart library.
+- Map reinstated (it was in the original v1 list) as a List | Map toggle on the left of a left/right split. No map library: the outline is one baked SVG path.

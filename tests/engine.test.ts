@@ -4,6 +4,7 @@ import samplePlantsCsv from '../data/nimbus_cement_plants.csv?raw'
 import { PRICE_2040, PRICE_STRESS, PRICE_TODAY, SUBSECTOR_CUT } from '../utils/assumptions'
 import { parseCsv, validatePlants } from '../utils/data'
 import { equivalentOutput, evaluateAll, totalBillCr, totalRevenueCr } from '../utils/engine'
+import { MAP_HEIGHT, MAP_WIDTH, project } from '../utils/indiaMap'
 import { SUBSECTOR_MEDIAN_BASELINE } from '../utils/peers'
 
 const { plants, errors } = validatePlants(parseCsv(samplePlantsCsv).rows)
@@ -99,5 +100,41 @@ describe('Gazette-derived constants', () => {
   it('peer medians', () => {
     expect(SUBSECTOR_MEDIAN_BASELINE.PPC).toBeCloseTo(0.58, 2)
     expect(SUBSECTOR_MEDIAN_BASELINE.Grinding).toBeCloseTo(0.023, 3)
+  })
+})
+
+describe('plant map', () => {
+  const at = (id: string) => {
+    const p = plants.find((x) => x.id === id)!
+    return project(p.lat!, p.lon!)
+  }
+  it('every plant has coordinates inside the map', () => {
+    for (const p of plants) {
+      expect(p.lat).toBeDefined()
+      const { x, y } = project(p.lat!, p.lon!)
+      expect(x).toBeGreaterThan(0)
+      expect(x).toBeLessThan(MAP_WIDTH)
+      expect(y).toBeGreaterThan(0)
+      expect(y).toBeLessThan(MAP_HEIGHT)
+    }
+  })
+  it('places plants in the right directions', () => {
+    expect(at('P07').x).toBeLessThan(at('P08').x) // Mundra is west of Paradip
+    expect(at('P01').y).toBeLessThan(at('P05').y) // Chittorgarh is north of Ariyalur
+  })
+  it('rejects a bad or half-given coordinate', () => {
+    const rows = parseCsv(samplePlantsCsv).rows
+    rows[1].latitude = 'north'
+    rows[3].longitude = ''
+    expect(validatePlants(rows).errors).toEqual([
+      { row: 3, column: 'latitude', message: 'Must be a number' },
+      { row: 5, column: 'longitude', message: 'Needed together with the other coordinate' },
+    ])
+  })
+  it('works without coordinates', () => {
+    const rows = parseCsv(samplePlantsCsv).rows.map(({ latitude, longitude, ...rest }) => rest)
+    const result = validatePlants(rows)
+    expect(result.errors).toEqual([])
+    expect(result.plants[0].lat).toBeUndefined()
   })
 })

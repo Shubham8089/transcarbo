@@ -23,20 +23,20 @@ const viewLabel = computed(() => (view.value === 'today' ? 'FY2026-27' : '2040')
       <span class="text-sm text-slate-500">{{ p.town }}, {{ p.state }}</span>
     </header>
 
-    <div class="grid gap-3 sm:grid-cols-3">
-      <div class="rounded-md bg-slate-50 p-4">
-        <p class="text-sm text-slate-500"><Hint text="Credits to buy × the assumed price per credit.">Expected bill</Hint> ({{ viewLabel }})</p>
-        <p class="mt-1 text-2xl font-bold" :class="result.billCr < 0 ? 'text-green-700' : ''">{{ fmtBill(result.billCr) }}</p>
-        <p class="mt-1 text-xs text-slate-500"><Hint text="If the plant does not buy the credits, the fine is twice the bill (Rule 6).">Penalty case</Hint>: {{ fmtBill(result.penaltyCr) }}</p>
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
+      <div class="rounded-md bg-slate-50 p-3">
+        <p class="text-sm text-slate-500"><Hint text="Credits to buy × the assumed price per credit.">Expected bill</Hint></p>
+        <p class="mt-1 whitespace-nowrap text-xl font-bold" :class="result.billCr < 0 ? 'text-green-700' : ''">{{ fmtBill(result.billCr) }}</p>
+        <p class="mt-1 text-xs text-slate-500">{{ viewLabel }} · <Hint text="If the plant does not buy the credits, the fine is twice the bill (Rule 6).">penalty case</Hint> {{ fmtBill(result.penaltyCr) }}</p>
       </div>
-      <div class="rounded-md bg-slate-50 p-4">
+      <div class="rounded-md bg-slate-50 p-3">
         <p class="text-sm text-slate-500"><Hint text="Tonnes of CO2 above the target. Each tonne needs one carbon credit.">Credits to buy</Hint></p>
-        <p class="mt-1 text-2xl font-bold">{{ result.gapKt >= 0 ? '' : '−' }}{{ fmtNum(Math.abs(result.gapKt), 1) }} kt</p>
+        <p class="mt-1 whitespace-nowrap text-xl font-bold">{{ result.gapKt >= 0 ? '' : '−' }}{{ fmtNum(Math.abs(result.gapKt), 1) }} kt</p>
         <p class="mt-1 text-xs text-slate-500">{{ result.gapKt >= 0 ? 'above target' : 'credits earned' }} on {{ fmtNum(result.equivalentMt, 2) }} Mt of output</p>
       </div>
-      <div class="rounded-md bg-slate-50 p-4">
+      <div class="rounded-md bg-slate-50 p-3">
         <p class="text-sm text-slate-500">Share of Nimbus bill</p>
-        <p class="mt-1 text-2xl font-bold">{{ fmtPct(result.share) }}</p>
+        <p class="mt-1 whitespace-nowrap text-xl font-bold">{{ fmtPct(result.share) }}</p>
         <p class="mt-1 text-xs text-slate-500">{{ fmtPct(p.co2Kt / totalCo2Kt) }} of Nimbus CO2 · {{ fmtNum(p.co2Kt) }} kt</p>
       </div>
     </div>

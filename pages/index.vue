@@ -6,6 +6,7 @@ import type { Plant } from '~/utils/data'
 
 const { plants, ranked, view, price, price2040, results2040, todayBill, bill2040, revenue } = useCarbon()
 const selectedId = ref<string | null>(null)
+const mode = ref<'list' | 'map'>('list')
 const selected = computed(() => ranked.value.find((r) => r.plant.id === selectedId.value) ?? ranked.value[0])
 
 // Plants that drive the 2040 bill (red = 15% or more of it).
@@ -24,6 +25,7 @@ const peerRows = computed(() => [
   { label: 'Integrated plants', nimbus: integrated.value, median: SUBSECTOR_MEDIAN_BASELINE.PPC, peers: 'notified PPC cement plants' },
   { label: 'Grinding units', nimbus: groupIntensity('Grinding unit'), median: SUBSECTOR_MEDIAN_BASELINE.Grinding, peers: 'notified grinding units' },
 ].filter((r) => r.nimbus !== undefined))
+const hasCoordinates = computed(() => plants.value.some((p) => p.lat !== undefined && p.lon !== undefined))
 const viewLabel = computed(() => (view.value === 'today' ? 'FY2026-27' : '2040'))
 const print = () => window.print()
 </script>
@@ -50,20 +52,33 @@ const print = () => window.print()
 
   <ControlBar />
 
-  <section class="rounded-lg border border-slate-200 p-5">
-    <div class="mb-3 flex items-baseline justify-between">
-      <h2 class="font-semibold">Where the bill comes from · {{ viewLabel }} at {{ fmtPrice(price) }} per tonne</h2>
-      <p class="text-xs text-slate-500 print:hidden">Select a plant to see why</p>
-    </div>
-    <PlantBars :selected-id="selected.plant.id" @select="selectedId = $event" />
-    <p class="mt-3 flex items-center gap-4 text-xs text-slate-500">
-      <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />{{ fmtPct(RAG_RED, 0) }}+ of Nimbus bill</span>
-      <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-amber-400" />{{ fmtPct(RAG_AMBER, 0) }}–{{ fmtPct(RAG_RED, 0) }}</span>
-      <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-green-500" />under {{ fmtPct(RAG_AMBER, 0) }}</span>
-    </p>
-  </section>
-
-  <PlantDetail :result="selected" />
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <section class="rounded-lg border border-slate-200 p-5">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="font-semibold">Where the bill comes from</h2>
+        <div class="inline-flex rounded-md border border-slate-200 p-0.5 text-sm print:hidden">
+          <button class="rounded px-3 py-1" :class="mode === 'list' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="mode = 'list'">List</button>
+          <button
+            class="rounded px-3 py-1 disabled:cursor-not-allowed disabled:opacity-40"
+            :class="mode === 'map' ? 'bg-blue-600 text-white' : 'text-slate-600'"
+            :disabled="!hasCoordinates"
+            :title="hasCoordinates ? '' : 'Add latitude and longitude columns to the upload to see the map'"
+            @click="mode = 'map'"
+          >Map</button>
+        </div>
+      </div>
+      <p class="mb-3 text-xs text-slate-500">{{ viewLabel }} at {{ fmtPrice(price) }} per tonne. Select a plant to see why.</p>
+      <PlantBars v-if="mode === 'list' || !hasCoordinates" :selected-id="selected.plant.id" @select="selectedId = $event" />
+      <PlantMap v-else :selected-id="selected.plant.id" @select="selectedId = $event" />
+      <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+        <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />{{ fmtPct(RAG_RED, 0) }}+ of Nimbus bill</span>
+        <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-amber-400" />{{ fmtPct(RAG_AMBER, 0) }}–{{ fmtPct(RAG_RED, 0) }}</span>
+        <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-green-500" />under {{ fmtPct(RAG_AMBER, 0) }}</span>
+        <span v-if="mode === 'map' && hasCoordinates">Dot size = bill</span>
+      </p>
+    </section>
+    <div class="lg:sticky lg:top-4"><PlantDetail :result="selected" /></div>
+  </div>
 
   <section class="rounded-lg border border-slate-200 p-5">
     <h2 class="mb-3 font-semibold">Nimbus vs notified peers (CO2 per tonne, FY2023-24 baseline)</h2>

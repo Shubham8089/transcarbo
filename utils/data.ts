@@ -15,6 +15,8 @@ export interface Plant {
   revenueCr: number
   notes: string
   officialTarget?: number // tCO2 / t cement, FY2026-27
+  lat?: number // optional, for the map
+  lon?: number
 }
 
 export interface RowError {
@@ -71,6 +73,17 @@ export function validatePlants(rows: Record<string, unknown>[]): { plants: Plant
       if (Number.isNaN(t) || t <= 0) errors.push({ row, column: OFFICIAL_TARGET_COLUMN, message: 'Must be a number above 0' })
       else officialTarget = t
     }
+    // Coordinates are optional (map only), but one without the other is an error.
+    const coords: Record<string, number> = {}
+    for (const col of ['latitude', 'longitude']) {
+      if (isBlank(r[col])) continue
+      const n = Number(r[col])
+      if (Number.isNaN(n)) errors.push({ row, column: col, message: 'Must be a number' })
+      else coords[col] = n
+    }
+    if ((isBlank(r.latitude) !== isBlank(r.longitude)) && !errors.some((e) => e.row === row && (e.column === 'latitude' || e.column === 'longitude'))) {
+      errors.push({ row, column: isBlank(r.latitude) ? 'latitude' : 'longitude', message: 'Needed together with the other coordinate' })
+    }
     const produced = num.clinker_produced_fy2025_26_mt
     const shipped = num.clinker_shipped_fy2025_26_mt
     if (shipped !== undefined && produced !== undefined && shipped > produced) {
@@ -96,6 +109,8 @@ export function validatePlants(rows: Record<string, unknown>[]): { plants: Plant
       revenueCr: num.revenue_fy2025_26_inr_cr,
       notes: isBlank(r.notes) ? '' : String(r.notes).trim(),
       officialTarget,
+      lat: coords.latitude,
+      lon: coords.longitude,
     })
   })
   return errors.length ? { plants: [], errors } : { plants, errors }
