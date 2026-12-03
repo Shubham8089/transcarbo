@@ -66,7 +66,6 @@ const byExposure = computed(() =>
   </section>
 
   <p class="text-sm text-slate-600">
-    Prices are assumptions. Change them and see where the bill comes from in the <NuxtLink to="/report" class="text-blue-700 underline">Report</NuxtLink>,
-    or open <NuxtLink to="/plants" class="text-blue-700 underline">Plants</NuxtLink> for plant-by-plant detail.
+    Prices are assumptions. Open <NuxtLink to="/plants" class="text-blue-700 underline">Plants</NuxtLink> to change them and see each plant's bill, map and detail.
   </p>
 </template>

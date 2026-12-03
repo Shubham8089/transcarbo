@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { RAG_AMBER, RAG_RED } from '~/utils/assumptions'
 import { fmtBill, fmtIntensity, fmtPct } from '~/utils/format'
 
-const { ranked } = useCarbon()
+const { plants, ranked } = useCarbon()
+const mode = ref<'table' | 'map'>('table')
 const sortBy = ref<'bill' | 'intensity'>('bill')
 const rows = computed(() => [...ranked.value].sort((a, b) => (sortBy.value === 'bill' ? b.billCr - a.billCr : b.intensity - a.intensity)))
+const hasCoordinates = computed(() => plants.value.some((p) => p.lat !== undefined && p.lon !== undefined))
 const selectedId = ref<string | null>(null)
 const selected = computed(() => ranked.value.find((r) => r.plant.id === selectedId.value) ?? ranked.value[0])
 
-// Full screen shows just this module (controls, table and detail).
+// Full screen shows just this module (controls, table or map, and detail).
 const root = ref<HTMLElement | null>(null)
 const canFullScreen = ref(false)
 const isFullScreen = ref(false)
@@ -22,21 +25,33 @@ const toggleFullScreen = () => (document.fullscreenElement ? document.exitFullsc
 
 <template>
   <div ref="root" class="space-y-6" :class="isFullScreen ? 'overflow-auto bg-white p-8' : ''">
+    <div class="flex items-center justify-between">
+      <h1 class="text-xl font-semibold">Plants</h1>
+      <button v-if="canFullScreen" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm print:hidden" @click="toggleFullScreen">{{ isFullScreen ? 'Exit full screen' : 'Full screen' }}</button>
+    </div>
+
     <ControlBar />
 
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
       <section class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h1 class="font-semibold">All plants</h1>
-          <div class="flex items-center gap-2">
-            <div class="inline-flex rounded-md border border-slate-200 p-0.5 text-sm">
-              <button class="rounded px-3 py-1" :class="sortBy === 'bill' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="sortBy = 'bill'">Absolute (₹)</button>
-              <button class="rounded px-3 py-1" :class="sortBy === 'intensity' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="sortBy = 'intensity'">Intensity</button>
-            </div>
-            <button v-if="canFullScreen" class="rounded-md border border-slate-300 px-3 py-1 text-sm print:hidden" @click="toggleFullScreen">{{ isFullScreen ? 'Exit full screen' : 'Full screen' }}</button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-md border border-slate-200 p-0.5 text-sm">
+            <button class="rounded px-3 py-1" :class="mode === 'table' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="mode = 'table'">Table</button>
+            <button
+              class="rounded px-3 py-1 disabled:cursor-not-allowed disabled:opacity-40"
+              :class="mode === 'map' ? 'bg-blue-600 text-white' : 'text-slate-600'"
+              :disabled="!hasCoordinates"
+              :title="hasCoordinates ? '' : 'Add latitude and longitude columns to the upload to see the map'"
+              @click="mode = 'map'"
+            >Map</button>
+          </div>
+          <div v-if="mode === 'table' || !hasCoordinates" class="inline-flex rounded-md border border-slate-200 p-0.5 text-sm">
+            <button class="rounded px-3 py-1" :class="sortBy === 'bill' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="sortBy = 'bill'">Absolute (₹)</button>
+            <button class="rounded px-3 py-1" :class="sortBy === 'intensity' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="sortBy = 'intensity'">Intensity</button>
           </div>
         </div>
-        <div class="rounded-lg border border-slate-200">
+
+        <div v-if="mode === 'table' || !hasCoordinates" class="rounded-lg border border-slate-200">
           <table class="w-full text-sm [&_td]:px-3 [&_th]:px-3">
             <thead class="bg-slate-50 text-left text-slate-500">
               <tr>
@@ -68,8 +83,18 @@ const toggleFullScreen = () => (document.fullscreenElement ? document.exitFullsc
             </tbody>
           </table>
         </div>
+
+        <div v-else class="rounded-lg border border-slate-200 p-5">
+          <PlantMap :selected-id="selected.plant.id" @select="selectedId = $event" />
+          <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+            <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />{{ fmtPct(RAG_RED, 0) }}+ of Nimbus bill</span>
+            <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-amber-400" />{{ fmtPct(RAG_AMBER, 0) }}–{{ fmtPct(RAG_RED, 0) }}</span>
+            <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-green-500" />under {{ fmtPct(RAG_AMBER, 0) }}</span>
+            <span>Dot size = bill</span>
+          </p>
+        </div>
       </section>
       <div class="lg:sticky lg:top-4"><PlantDetail :result="selected" /></div>
     </div>
-</div>
+  </div>
 </template>
