@@ -86,17 +86,24 @@ Look: Pactbase style — white background, light-grey left sidebar, cards with 1
 **Shell:** left sidebar (TransCarbo logo, Overview, Plants, Methodology, Upload data). Top bar: breadcrumb, data source chip ("Nimbus sample data" or "Uploaded: file.xlsx").
 
 ### 5.1 Overview `/`
-1. One line: *"Transition risk: the cost of India's carbon market (CCTS). Physical climate risk is planned next."*
-2. **Headline card:** `₹X cr today → ₹Y cr by 2040`, `Y` as % of revenue. Under it, smaller: *"If credits aren't bought, penalty: ₹2X / ₹2Y cr"*.
-3. **Controls:** Today ↔ 2040 toggle, price chips, price slider. All numbers update live.
-4. **Plant tabs** (replaces the map): one tab per plant, ranked worst first, with RAG dot and ₹. The selected plant's detail panel (§5.2) shows below. Worst plant selected by default.
-5. **Peer card:** Nimbus integrated intensity (sum of P01–P06 CO2 ÷ sum of their equivalent output = 0.604) vs Gazette PPC median baseline (0.580); Nimbus grinding (0.020) vs Gazette Grinding median (0.023).
+1. **Headline sentence** (auto-written from the numbers, updates with price): "Carbon credits cost Nimbus ₹X cr today (a% of revenue) and ₹Y cr by 2040 at ₹P per tonne, b% of revenue. N of 9 plants drive c% of the 2040 bill." Above it, one line: transition risk, physical climate risk is planned next. A "Print / save as PDF" button sits beside it.
+2. **Four KPI cards:** today's bill, 2040 bill (with "N× today"), 2040 as % of revenue, Nimbus integrated intensity vs the Gazette PPC median.
+3. **Scenario cards** (Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000; each sets view and price) and a price slider for the view on screen.
+4. **Bar chart "Where the bill comes from":** the 9 plants ranked worst first, coloured red/amber/green, with ₹ and share of the bill. Click a bar to choose the plant. Worst plant selected by default.
+5. **Plant detail panel** (§5.2) for the selected plant.
+6. **Peer table:** Nimbus integrated intensity (sum of P01–P06 CO2 ÷ sum of their equivalent output = 0.604) vs Gazette PPC median baseline (0.580); Nimbus grinding (0.020) vs Gazette Grinding median (0.023).
+7. **Footer** on every page: prices and post-FY2026-27 targets are assumptions; targets assumed unless uploaded; purchased grid power not included; link to Methodology.
+
+Jargon terms (intensity, target, credits to buy, expected bill, penalty case) carry plain-English hover hints. Print layout hides navigation and controls and shows the scenario as one line.
 
 ### 5.2 Plants `/plants`
-- Table: rank, plant, type tag, CO2 kt, intensity, target (tag "Assumed" or "Official"), gap kt, bill ₹ cr, % of plant revenue, RAG.
+- Table: plant, type, intensity → target (tag "Assumed" or "Official"), bill ₹ cr, % of plant revenue, RAG. Negative bill shows "Earns ₹X cr" in green.
 - Toggle **Absolute (₹) ↔ Intensity**: re-sorts by bill or by intensity.
-- Same Today/2040 + price controls (shared state).
-- Row click → **plant detail panel** below the table: the numbers above; "Why exposed" (CSV `notes` + top driver, e.g. "Captive 40 MW coal plant — its CO2 is in scope 1"); "Levers the rules reward" — static text from BEE §3.4(3): biomass and waste-derived fuels, renewable power, carbon capture, and exported power are not counted; nearest real peer from the Gazette (§7); clinker dependency line for P01/P06/P07/P08/P09 (e.g. "P07 grinds 1.12 Mt of clinker from P01 — its costs rise if P01's do"). Text only, no cost reallocation.
+- Same scenario cards and slider (shared state).
+- Row click → **plant detail panel** below the table, also used on Overview:
+  - three number cards: expected bill (with penalty case), credits to buy (gap in kt), share of Nimbus bill (with share of Nimbus CO2);
+  - an intensity scale: Nimbus intensity, target, and the nearest real peer (§7) on one zoomed axis, with the gap to target shaded;
+  - bullets: intensity vs the sub-sector median; the plant's note from the data; clinker dependency for P01/P06/P07/P08/P09 (text only, no cost reallocation); levers the rules reward, from BEE §3.4(3): biomass and waste-derived fuels, renewable power, carbon capture and exported power are not counted.
 
 ### 5.3 Methodology `/methodology`
 Formula (§4), the Gazette rules (§2) with citation, every constant with value + source + label, data sources, the v2 list (§9), and "Assumed vs Official" explained.
@@ -173,3 +180,4 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 - Source hierarchy: Gazette (law) > BEE procedure (method) > other sources.
 - Upload library switched from SheetJS to ExcelJS + PapaParse (outdated npm package, CDN unreachable).
 - Map replaced by ranked plant tabs and the drawer by an inline panel (simpler; same information). `d3-geo` dropped; map can return in v2.
+- Overview redesigned for presenting: headline sentence, KPI cards, scenario cards and a ranked bar chart replace the plain tabs and table. Charts are plain CSS, no chart library.
