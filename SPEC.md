@@ -89,15 +89,14 @@ Look: Pactbase style — white background, light-grey left sidebar, cards with 1
 1. One line: *"Transition risk: the cost of India's carbon market (CCTS). Physical climate risk is planned next."*
 2. **Headline card:** `₹X cr today → ₹Y cr by 2040`, `Y` as % of revenue. Under it, smaller: *"If credits aren't bought, penalty: ₹2X / ₹2Y cr"*.
 3. **Controls:** Today ↔ 2040 toggle, price chips, price slider. All numbers update live.
-4. **Map of India** with 9 dots; size = bill, colour = RAG. Hover: name + ₹. Click → plant drawer.
-5. **Top plants card:** ranked list, worst first, RAG dot, ₹, share of total. "View all" → Plants.
-6. **Peer card:** Nimbus integrated intensity (sum of P01–P06 CO2 ÷ sum of their equivalent output = 0.604) vs Gazette PPC median baseline (0.580); Nimbus grinding (0.020) vs Gazette Grinding median (0.023).
+4. **Plant tabs** (replaces the map): one tab per plant, ranked worst first, with RAG dot and ₹. The selected plant's detail panel (§5.2) shows below. Worst plant selected by default.
+5. **Peer card:** Nimbus integrated intensity (sum of P01–P06 CO2 ÷ sum of their equivalent output = 0.604) vs Gazette PPC median baseline (0.580); Nimbus grinding (0.020) vs Gazette Grinding median (0.023).
 
 ### 5.2 Plants `/plants`
 - Table: rank, plant, type tag, CO2 kt, intensity, target (tag "Assumed" or "Official"), gap kt, bill ₹ cr, % of plant revenue, RAG.
 - Toggle **Absolute (₹) ↔ Intensity**: re-sorts by bill or by intensity.
 - Same Today/2040 + price controls (shared state).
-- Row click → **plant drawer**: the numbers above; "Why exposed" (CSV `notes` + top driver, e.g. "Captive 40 MW coal plant — its CO2 is in scope 1"); "Levers the rules reward" — static text from BEE §3.4(3): biomass and waste-derived fuels, renewable power, carbon capture, and exported power are not counted; nearest real peer from the Gazette (§7); clinker dependency line for P01/P06/P07/P08/P09 (e.g. "P07 grinds 1.12 Mt of clinker from P01 — its costs rise if P01's do"). Text only, no cost reallocation.
+- Row click → **plant detail panel** below the table: the numbers above; "Why exposed" (CSV `notes` + top driver, e.g. "Captive 40 MW coal plant — its CO2 is in scope 1"); "Levers the rules reward" — static text from BEE §3.4(3): biomass and waste-derived fuels, renewable power, carbon capture, and exported power are not counted; nearest real peer from the Gazette (§7); clinker dependency line for P01/P06/P07/P08/P09 (e.g. "P07 grinds 1.12 Mt of clinker from P01 — its costs rise if P01's do"). Text only, no cost reallocation.
 
 ### 5.3 Methodology `/methodology`
 Formula (§4), the Gazette rules (§2) with citation, every constant with value + source + label, data sources, the v2 list (§9), and "Assumed vs Official" explained.
@@ -113,7 +112,6 @@ Formula (§4), the Gazette rules (§2) with citation, every constant with value 
 ## 6. Stack
 
 - Nuxt 3 + TypeScript + Tailwind, `nuxt generate` (static), deployed on Vercel, no login, no backend.
-- Map: `d3-geo` + an India GeoJSON that follows the official Survey of India boundary (e.g. datameet "India composite"). No tile services or API keys.
 - Upload and template: `exceljs`; CSV: `papaparse`. (The npm `xlsx` package is outdated with known advisories; SheetJS's own CDN is not reachable here.) Tests: Vitest for `engine.ts` only.
 - Deploy: Vercel's GitHub integration on `main` (repo owner connects it once in the Vercel dashboard); no tokens in the repo.
 - No other libraries without asking.
@@ -174,3 +172,4 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 - BEE procedure confirms purchased grid power is counted; our scope-1-only data understates bills (flagged, v2 fix).
 - Source hierarchy: Gazette (law) > BEE procedure (method) > other sources.
 - Upload library switched from SheetJS to ExcelJS + PapaParse (outdated npm package, CDN unreachable).
+- Map replaced by ranked plant tabs and the drawer by an inline panel (simpler; same information). `d3-geo` dropped; map can return in v2.

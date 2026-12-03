@@ -1,0 +1,22 @@
+{
+  "name": "transcarbo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt generate",
+    "preview": "nuxt preview",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.5.2",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@nuxtjs/tailwindcss": "^6.14.0",
+    "exceljs": "^4.4.0",
+    "nuxt": "^3.21.11",
+    "papaparse": "^5.7.1"
+  }
+}
