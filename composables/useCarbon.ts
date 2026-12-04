@@ -3,7 +3,7 @@ import { PRICE_2040, PRICE_TODAY } from '~/utils/assumptions'
 import { parseCsv, validatePlants, type Plant } from '~/utils/data'
 import { evaluateAll, totalBillCr, totalRevenueCr, type View } from '~/utils/engine'
 
-const SAMPLE_NAME = 'Nimbus sample data'
+const SAMPLE_NAME = 'Sample data'
 const loadSample = () => validatePlants(parseCsv(sampleCsv).rows).plants
 
 // Shared state for every page: dataset, selected view and the price for each view.
@@ -30,11 +30,5 @@ export function useCarbon() {
   const revenue = computed(() => totalRevenueCr(plants.value))
   const totalCo2Kt = computed(() => plants.value.reduce((s, p) => s + p.co2Kt, 0))
 
-  const setDataset = (next: Plant[], name: string) => {
-    plants.value = next
-    sourceName.value = name
-  }
-  const resetDataset = () => setDataset(loadSample(), SAMPLE_NAME)
-
-  return { plants, sourceName, view, price, priceToday, price2040, results, ranked, todayResults, results2040, todayBill, bill2040, revenue, totalCo2Kt, setDataset, resetDataset }
+  return { plants, sourceName, view, price, priceToday, price2040, results, ranked, todayResults, results2040, todayBill, bill2040, revenue, totalCo2Kt }
 }

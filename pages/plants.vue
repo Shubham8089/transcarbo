@@ -4,8 +4,6 @@ import { fmtBill, fmtIntensity, fmtPct } from '~/utils/format'
 
 const { plants, ranked } = useCarbon()
 const mode = ref<'table' | 'map'>('table')
-const sortBy = ref<'bill' | 'intensity'>('bill')
-const rows = computed(() => [...ranked.value].sort((a, b) => (sortBy.value === 'bill' ? b.billCr - a.billCr : b.intensity - a.intensity)))
 const hasCoordinates = computed(() => plants.value.some((p) => p.lat !== undefined && p.lon !== undefined))
 const selectedId = ref<string | null>(null)
 const selected = computed(() => ranked.value.find((r) => r.plant.id === selectedId.value) ?? ranked.value[0])
@@ -35,19 +33,16 @@ const toggleFullScreen = () => (document.fullscreenElement ? document.exitFullsc
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
       <section class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm text-slate-500">Ranked by bill, worst first</p>
           <div class="inline-flex rounded-md border border-slate-200 p-0.5 text-sm">
             <button class="rounded px-3 py-1" :class="mode === 'table' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="mode = 'table'">Table</button>
             <button
               class="rounded px-3 py-1 disabled:cursor-not-allowed disabled:opacity-40"
               :class="mode === 'map' ? 'bg-blue-600 text-white' : 'text-slate-600'"
               :disabled="!hasCoordinates"
-              :title="hasCoordinates ? '' : 'Add latitude and longitude columns to the upload to see the map'"
+              :title="hasCoordinates ? '' : 'Add latitude and longitude columns to the data to see the map'"
               @click="mode = 'map'"
             >Map</button>
-          </div>
-          <div v-if="mode === 'table' || !hasCoordinates" class="inline-flex rounded-md border border-slate-200 p-0.5 text-sm">
-            <button class="rounded px-3 py-1" :class="sortBy === 'bill' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="sortBy = 'bill'">Absolute (₹)</button>
-            <button class="rounded px-3 py-1" :class="sortBy === 'intensity' ? 'bg-blue-600 text-white' : 'text-slate-600'" @click="sortBy = 'intensity'">Intensity</button>
           </div>
         </div>
 
@@ -56,14 +51,14 @@ const toggleFullScreen = () => (document.fullscreenElement ? document.exitFullsc
             <thead class="bg-slate-50 text-left text-slate-500">
               <tr>
                 <th class="py-3">Plant</th>
-                <th class="text-right"><Hint align="right" text="CO2 per tonne of cement, then the limit for this plant. Targets are assumed unless a plant is marked Official.">Intensity → target</Hint></th>
+                <th class="text-right"><Hint align="right" text="CO2 per tonne of cement, then the government limit for this plant. 'Official' means the plant's notified target was supplied; otherwise it is assumed.">Intensity → target</Hint></th>
                 <th class="text-right">Bill</th>
                 <th class="text-right">% of plant revenue</th>
               </tr>
             </thead>
             <tbody>
               <tr
-                v-for="r in rows"
+                v-for="r in ranked"
                 :key="r.plant.id"
                 class="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
                 :class="selected.plant.id === r.plant.id ? 'bg-blue-50' : ''"
@@ -87,7 +82,7 @@ const toggleFullScreen = () => (document.fullscreenElement ? document.exitFullsc
         <div v-else class="rounded-lg border border-slate-200 p-5">
           <PlantMap :selected-id="selected.plant.id" @select="selectedId = $event" />
           <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-            <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />{{ fmtPct(RAG_RED, 0) }}+ of Nimbus bill</span>
+            <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />{{ fmtPct(RAG_RED, 0) }}+ of total bill</span>
             <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-amber-400" />{{ fmtPct(RAG_AMBER, 0) }}–{{ fmtPct(RAG_RED, 0) }}</span>
             <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-green-500" />under {{ fmtPct(RAG_AMBER, 0) }}</span>
             <span>Dot size = bill</span>

@@ -19,7 +19,7 @@ export const RAG_RED = 0.15
 export const RAG_AMBER = 0.05
 
 export const ASSUMPTION_ROWS = [
-  { name: 'Carbon credit price today', value: `₹${PRICE_TODAY.toLocaleString('en-IN')} / t`, basis: 'No CCTS trading price exists yet; starter level', label: 'Assumed' },
+  { name: 'Carbon credit price today', value: `₹${PRICE_TODAY.toLocaleString('en-IN')} / t`, basis: 'Indicative early CCTS credit price (~₹1,000/t). India\'s market is not trading yet; BEE sets the average price each cycle. (Earlier assumed EU ETS levels; corrected after reading the Indian gazette and BEE procedure.)', label: 'Assumed' },
   { name: 'Carbon credit price 2040', value: `₹${PRICE_2040.toLocaleString('en-IN')} / t (~$95)`, basis: 'NGFS Phase V, delayed-transition range; exact India figure not yet verified', label: 'Assumed — to verify' },
   { name: 'Stress price', value: `₹${PRICE_STRESS.toLocaleString('en-IN')} / t (~$300)`, basis: 'NGFS Phase V: about $300/t by 2035 needed for net zero', label: 'Stress case' },
   { name: 'Target cut to FY2026-27', value: `Integrated ${SUBSECTOR_CUT.PPC * 100}%, Grinding ${SUBSECTOR_CUT.Grinding * 100}%`, basis: 'Median cut of notified peers in the same sub-sector, Gazette Table 2', label: 'Derived from Gazette' },

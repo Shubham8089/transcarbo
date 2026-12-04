@@ -5,7 +5,6 @@ const nav = [
   { to: '/', label: 'Overview' },
   { to: '/plants', label: 'Plants' },
   { to: '/methodology', label: 'Methodology' },
-  { to: '/upload', label: 'Upload data' },
 ]
 const current = computed(() => nav.find((n) => n.to === (route.path.replace(/\/$/, '') || '/'))?.label ?? '')
 </script>
@@ -33,7 +32,7 @@ const current = computed(() => nav.find((n) => n.to === (route.path.replace(/\/$
       </header>
       <main class="mx-auto max-w-6xl space-y-6 p-8 print:p-0"><NuxtPage /></main>
       <footer class="mx-auto max-w-6xl border-t border-slate-200 px-8 py-4 text-xs text-slate-500 print:px-0">
-        Carbon credit prices and post-FY2026-27 targets are assumptions. Targets are assumed unless official ones are uploaded. Purchased grid power is not included.
+        Carbon credit prices and the post-FY2026-27 target path are assumptions. Purchased grid power is not yet included.
         <NuxtLink to="/methodology" class="text-blue-700 underline print:hidden">Methodology</NuxtLink>
       </footer>
     </div>

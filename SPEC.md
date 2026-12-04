@@ -67,7 +67,7 @@ penalty_cr = 2 * bill_cr
 
 | Constant | Value | Basis | Label |
 |---|---|---|---|
-| `PRICE_TODAY` | ₹1,000 / t | No CCTS trading price yet | Assumed carbon credit price |
+| `PRICE_TODAY` | ₹1,000 / t | Indicative early CCTS price; market not trading yet (not EU ETS) | Assumed |
 | `PRICE_2040` | ₹8,000 / t (~$95) | NGFS Phase V, delayed transition range | Assumed — to verify in NGFS Scenario Explorer |
 | `PRICE_STRESS` | ₹25,000 / t (~$300) | NGFS Phase V: ~$300 by 2035 for net zero | Stress case |
 | `SUBSECTOR_CUT` | PPC 2.77%, Grinding 3.80% | Median cut, 2023-24 → 2026-27, Gazette Table 2 | Derived from Gazette |
@@ -79,43 +79,28 @@ penalty_cr = 2 * bill_cr
 
 Price slider: ₹0–30,000, step 500. Presets (chips): **Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000**. Today and 2040 each keep their own price; the slider edits the price of the view on screen. Defaults: Today = ₹1,000, 2040 = ₹8,000.
 
-## 5. Screens (Nuxt 3, four routes, shared shell)
+## 5. Screens (Nuxt 3, three routes, shared shell)
 
 Look: Pactbase style — white background, light-grey left sidebar, cards with 1px borders, Inter, red/amber/green dots. Desktop first; must not break at 1280px or on a tablet.
 
-**Shell:** left sidebar (TransCarbo logo, Overview, Plants, Methodology, Upload data). Top bar: breadcrumb, data source chip ("Nimbus sample data" or "Uploaded: file.xlsx").
+**Shell:** left sidebar (TransCarbo logo, Overview, Plants, Methodology). Top bar: breadcrumb, data source chip ("Nimbus sample data" or "Uploaded: file.xlsx").
 
 ### 5.1 Overview `/` (dashboard)
 Highlights only, no controls, no plant list. Numbers use the current assumed prices (Today ₹1,000, 2040 ₹8,000).
-1. One line: transition risk, physical climate risk is planned next. Title: "Nimbus Cement: what carbon will cost".
-2. **Three KPI cards:** total plants (with integrated / grinding counts and number of states); expected bill this year (FY2026-27) with % of revenue; expected bill by 2040 with % of revenue.
-3. **Plant split by category,** two stacked bars: *by type* (integrated plants, grinding units: plant count and share of the 2040 bill) and *by exposure* (High / Medium / Low = red / amber / green, the plants in each, and their share of the 2040 bill).
-4. A link to Plants, where prices are changed and each plant is explained.
-5. **Footer** on every page: prices and post-FY2026-27 targets are assumptions; targets assumed unless uploaded; purchased grid power not included; link to Methodology.
+1. Eyebrow line: transition risk, physical climate risk is planned next. Title: "What carbon will cost" (product-generic; no company name in the chrome).
+2. **Three KPI cards:** total plants (integrated / grinding counts + number of states); expected bill this year (FY2026-27) with % of FY2025-26 revenue; expected bill by 2040 at the 2040 price — **no % of revenue** (2040 revenue is unknown; do not imply a 2040 share).
+3. **Plant split by category:** one stacked bar, *by type* (integrated vs grinding: plant count and share of the 2040 bill). (No "by exposure" split.)
+4. A link to Plants; footer with the assumption caveats.
 
 ### 5.2 Plants `/plants`
-Title "Plants" with a **Full screen** button at the top right (browser Fullscreen API, hidden where unsupported). Full screen shows just this module: scenario controls, table or map, and detail; Exit full screen returns to the page.
-- Scenario cards and price slider (Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000; each sets view and price; the slider edits the price of the view on screen).
-- Left/right split (stacks on small screens). **Left:** a **Table | Map** toggle.
-  - *Table:* columns plant (RAG dot, type underneath), intensity → target (an "Official" badge only on plants with an uploaded target), bill ₹ cr, % of plant revenue. Negative bill shows "Earns ₹X cr" in green. Toggle **Absolute (₹) ↔ Intensity** re-sorts by bill or by intensity.
-  - *Map:* India outline with the 9 plants as dots (area = bill, colour = RAG, plant id label, selected plant named and ringed), with a colour/size legend. The Map button is disabled if the data has no coordinates.
-  - Clicking a row or a dot selects the plant. The worst plant is selected by default.
-- **Right:** the plant detail panel for the selected plant, sticky:
-  - three number cards: expected bill (with penalty case), credits to buy (gap in kt), share of Nimbus bill (with share of Nimbus CO2);
-  - an intensity scale: Nimbus intensity, target, and the nearest real peer (§7) on one zoomed axis, with the gap to target shaded;
-  - bullets: intensity vs the sub-sector median; the plant's note from the data; clinker dependency for P01/P06/P07/P08/P09 (text only, no cost reallocation); levers the rules reward, from BEE §3.4(3): biomass and waste-derived fuels, renewable power, carbon capture and exported power are not counted.
-- Jargon terms (intensity, target, credits to buy, expected bill, penalty case) carry plain-English hover hints.
+Title "Plants" with a **Full screen** button at the top right (browser Fullscreen API, hidden where unsupported) that shows just this module.
+- Scenario cards (Today ₹1,000 · 2040 ₹8,000 · Stress ₹25,000) and a price slider for the view on screen.
+- Left/right split. **Left:** a **Table | Map** toggle. The plant list is **ranked by absolute ₹ bill, worst first** (no absolute/intensity sort toggle). *Table* columns: plant (RAG dot, type), intensity → target ("Official" badge only when a notified target is supplied), bill ₹ cr, % of plant revenue. *Map:* India outline, plants as dots (area = bill, colour = RAG). Clicking a row or dot selects the plant; worst selected by default.
+- **Right (sticky):** the plant detail panel — three cards (expected bill; credits to buy = CO2 over target in kt; share of total bill); an intensity-vs-target scale with the nearest real peer; and short bullets (intensity vs the sub-sector median, the plant note, clinker dependency). No penalty-case line, no output line, no "levers" bullet.
+- Jargon terms carry plain-English hover hints.
 
 ### 5.3 Methodology `/methodology`
 Formula (§4), the Gazette rules (§2) with citation, every constant with value + source + label, data sources, the v2 list (§9), and "Assumed vs Official" explained.
-
-### 5.4 Upload `/upload`
-- **Download template** (`.xlsx`): Nimbus CSV columns + optional `official_target_gei_fy2026_27`, prefilled with the 9 plants.
-- **Upload** `.xlsx` or `.csv`. Parsed in the browser (ExcelJS for .xlsx, PapaParse for .csv). **Nothing is sent to a server** — say so on the page.
-- Optional `latitude` and `longitude` columns place the plant on the map; both or neither, numeric. Validate: required columns present, numbers numeric and ≥ 0, `plant_type` ∈ {Integrated, Grinding unit}, clinker_shipped ≤ clinker_produced. Errors list row + column + reason; nothing loads on error.
-- On success: all screens use the uploaded data; plants with a target show "Official". "Reset to sample data" button. Keep in memory only (no localStorage).
-
-**RAG rule:** plant's share of the company bill — red ≥15%, amber 5–15%, green <5%.
 
 ## 6. Stack
 
@@ -171,6 +156,10 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 | Editing targets in the table | Upload covers it; one path is simpler |
 | Auth, multi-user, saving, PDF export, present mode | Not needed to answer the board's question |
 | Reallocating P01/P06 cost to grinding units | Accounting judgment; text note only |
+| Excel/CSV data upload (own-format sheet) | Prototype runs on one committed sample sheet; real build adds upload (see TICKET.md) |
+| Auth / customer accounts | Prototype opens without login; real build adds auth |
+| User-defined FY and per-FY carbon price | Prototype fixes Today/2040; real build lets the user set the year and its price |
+| Real map (Google / free maps API) | Prototype uses a baked SVG outline; real build can swap in a proper basemap |
 
 ## 10. Decision log (corrections made during scoping)
 
@@ -185,3 +174,4 @@ Manual checks: opens on Vercel without login; every ₹ updates when the price m
 - Overview redesigned for presenting: headline sentence, KPI cards, scenario cards and a ranked bar chart replace the plain tabs and table. Charts are plain CSS, no chart library.
 - Map reinstated (it was in the original v1 list) as a List | Map toggle on the left of a left/right split. No map library: the outline is one baked SVG path.
 - Overview is a short dashboard. A separate Report page (headline sentence, KPI row, peer table, print button) was built and then removed as a duplicate of Plants; Plants now has the Table | Map toggle and a top-right Full screen button. Browser print still works (navigation and controls are hidden when printing).
+- Slimmed to the core job: removed the upload feature (deferred to the real build), the dashboard 'by exposure' split, the 2040 % of revenue, the absolute/intensity sort, and the detail's penalty-case line, output line and 'levers' bullet. Grounded the today price in India's CCTS (~₹1,000), not EU ETS.

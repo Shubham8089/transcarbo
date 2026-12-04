@@ -24,7 +24,7 @@ const gap = computed(() => ({
       <div class="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 ring-2 ring-white" :style="{ left: pos(intensity) }" />
     </div>
     <ul class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-600">
-      <li class="flex items-center gap-2"><span class="inline-block h-3 w-3 rounded-full bg-blue-600" />Nimbus today <b class="text-slate-900">{{ fmtIntensity(intensity) }}</b></li>
+      <li class="flex items-center gap-2"><span class="inline-block h-3 w-3 rounded-full bg-blue-600" />This plant <b class="text-slate-900">{{ fmtIntensity(intensity) }}</b></li>
       <li class="flex items-center gap-2"><span class="inline-block h-3 w-1 rounded bg-slate-900" />Target ({{ targetTag }}) <b class="text-slate-900">{{ fmtIntensity(target) }}</b></li>
       <li v-if="peer !== undefined" class="flex items-center gap-2"><span class="inline-block h-3 w-3 rounded-full border-2 border-slate-500" />{{ peerLabel }} <b class="text-slate-900">{{ fmtIntensity(peer) }}</b></li>
     </ul>
