@@ -35,7 +35,31 @@ India's Carbon Credit Trading Scheme (CCTS) answers part of that today: under th
 | `docs/gazette_ghg_intensity_rules_2025.md` | Gazette rules text + full cement schedule | Reference for rules and citations |
 | `docs/bee_ccts_compliance_procedure.md` | BEE Detailed Procedure for Compliance Mechanism | What emissions count, how intensity is calculated |
 
-The two CSVs load at build time. Uploaded data replaces the Nimbus CSV in the browser only (§5.4).
+The two CSVs load at build time. The prototype runs on the committed sample sheet; **data upload is a v1 build task** (format below, build steps in `TICKET.md`).
+
+### 3.1 Upload sheet format (v1 build)
+One row per plant; first row is the header with the exact names below. The sample sheet `data/nimbus_cement_plants.csv` is the canonical template.
+
+**Validation is strict and simple — error out, do not guess.** If a mandatory column is missing, or any mandatory cell is blank, non-numeric where a number is expected, or out of range, **reject the whole file** and report the offending column + row. No partial loads, no silent defaults.
+
+| Column | Required | Type | Notes |
+|---|---|---|---|
+| `plant_id` | Mandatory | text | Unique, e.g. `P01` |
+| `plant_name` | Mandatory | text | |
+| `town` | Mandatory | text | |
+| `state` | Mandatory | text | Drives the "states" count |
+| `plant_type` | Mandatory | enum | exactly `Integrated` or `Grinding unit` |
+| `cement_output_fy2025_26_mt` | Mandatory | number ≥ 0 | Mt of cement; must be > 0 for an integrated plant |
+| `clinker_produced_fy2025_26_mt` | Mandatory | number ≥ 0 | Mt |
+| `clinker_shipped_fy2025_26_mt` | Mandatory | number ≥ 0 | Mt; must be ≤ `clinker_produced…` |
+| `scope1_co2_fy2025_26_kt` | Mandatory | number ≥ 0 | kt CO2 (fuel + process) |
+| `revenue_fy2025_26_inr_cr` | Mandatory | number ≥ 0 | ₹ crore; drives % of revenue |
+| `latitude` | Optional | number | With `longitude`, places the plant on the map; **both or neither** |
+| `longitude` | Optional | number | |
+| `notes` | Optional | text | Shown in the plant detail |
+| `official_target_gei_fy2026_27` | Optional | number > 0 | The plant's notified CCTS target; flips "Assumed" → "Official" |
+
+Any other column (capacity, water source, coastal, asset value, employees) is ignored.
 
 ## 4. Engine (one pure module, `utils/engine.ts`)
 
@@ -83,7 +107,7 @@ Price slider: ₹0–30,000, step 500. Presets (chips): **Today ₹1,000 · 2040
 
 Look: Pactbase style — white background, light-grey left sidebar, cards with 1px borders, Inter, red/amber/green dots. Desktop first; must not break at 1280px or on a tablet.
 
-**Shell:** left sidebar (TransCarbo logo, Overview, Plants, Methodology). Top bar: breadcrumb, data source chip ("Nimbus sample data" or "Uploaded: file.xlsx").
+**Shell:** left sidebar (TransCarbo logo, Overview, Plants, Methodology). Top bar: breadcrumb, data source chip ("Sample data").
 
 ### 5.1 Overview `/` (dashboard)
 Highlights only, no controls, no plant list. Numbers use the current assumed prices (Today ₹1,000, 2040 ₹8,000).
@@ -106,7 +130,7 @@ Formula (§4), the Gazette rules (§2) with citation, every constant with value 
 
 - Nuxt 3 + TypeScript + Tailwind, `nuxt generate` (static), deployed on Vercel, no login, no backend.
 - Map: one SVG path of the India outline baked into `utils/indiaMap.ts` (DataMeet "India boundaries", CC BY 4.0, simplified to ~22 KB) plus a simple projection of latitude/longitude. No map library, tiles or API key. Orientation only; attribution on Methodology.
-- Upload and template: `exceljs`; CSV: `papaparse`. (The npm `xlsx` package is outdated with known advisories; SheetJS's own CDN is not reachable here.) Tests: Vitest for `engine.ts` only.
+- Data loads from the committed CSV at build time (`papaparse`). Upload parsing (xlsx/CSV) is a v1 build task, not in the prototype. Tests: Vitest for `engine.ts` + the data validator.
 - Deploy: Vercel's GitHub integration on `main` (repo owner connects it once in the Vercel dashboard); no tokens in the repo.
 - No other libraries without asking.
 
@@ -141,8 +165,8 @@ Formula (§4), the Gazette rules (§2) with citation, every constant with value 
 | Penalty = 2 × bill | always |
 | Ranking 2040, worst first | P01, P06, P02, P03, P04, P05, P07, P09, P08 |
 | RAG | Red: P01, P06, P02 · Amber: P03, P04, P05 · Green: P07–P09 |
-| Uploaded official target for P01 = 0.60 | P01 bill today = (0.6378−0.60)×4.90×1000 kt × ₹1,000 ≈ ₹18.5 cr, tag "Official" |
-| Upload with text in `scope1_co2_fy2025_26_kt` | Error names row + column; data unchanged |
+| Official target for P01 = 0.60 (via validator) | P01 bill today = (0.6378−0.60)×4.90×1000 kt × ₹1,000 ≈ ₹18.5 cr, tag "Official" |
+| Text in `scope1_co2_fy2025_26_kt` | Validator names row + column; nothing loads |
 
 Manual checks: opens on Vercel without login; every ₹ updates when the price moves (Plants); every assumption on screen has a label; physical-risk line visible on Overview.
 

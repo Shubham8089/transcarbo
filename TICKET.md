@@ -51,11 +51,12 @@ flowchart LR
   F --> G["Overview: total bill now & 2040,<br/>which plants need attention"]
 ```
 
-## Edge cases (handled in the prototype — keep them)
-- Bad or missing cell on upload → name the row + column, load nothing.
-- Plant under target → show "Earns ₹X cr", not a negative number.
-- `clinker shipped > produced`, negatives, non-numbers → rejected with a message.
-- Coordinates optional (both or neither); missing → map hidden, everything else works.
+## Input validation (build this — error out, don't guess)
+The prototype has no upload; you're adding it. Column definitions (mandatory vs optional) are in `SPEC.md` §3.1.
+- **Reject the whole file** if a mandatory column is missing, or any mandatory cell is blank, non-numeric where a number is expected, or out of range — and show which column + row failed. No partial loads, no silent defaults.
+- `plant_type` must be exactly `Integrated` or `Grinding unit`; `clinker shipped` ≤ `clinker produced`; numbers ≥ 0.
+- Coordinates are optional but **both or neither**; without them, hide the map.
+- Keep the existing behaviour for a plant under its target: show "Earns ₹X cr", not a negative number.
 
 ## Open questions (decide with the customer; none block the build)
 - Purchased grid power: ship with the caveat, or wait until plants supply electricity data?
