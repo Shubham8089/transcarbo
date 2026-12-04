@@ -22,13 +22,14 @@ So v1 is deliberately narrow: **the carbon-credit bill across all 9 plants, toda
 | Integrated plants = PPC | — | Most Indian cement is PPC; data doesn't say |
 | CO2 flat to 2040 | FY2025-26 | No decarbonisation plan supplied |
 
-The product never hides these: every number traces to data, a formula, or a labelled assumption, and **uploading official targets flips "Assumed" to "Official"** — so it stops being a demo and becomes a tool Nimbus can run on its own numbers.
+The product never hides these: every number traces to data, a formula, or a labelled assumption. Targets show as **"Assumed" until a plant's official notified target is supplied** (then "Official") — so the model is built to run on a customer's real numbers, not just the sample.
 
 ## What I cut, and why it's the right cut for Meera now
 - **Physical risk → v2.** Can't be made board-defensible without real hazard data. This is the headline cut.
 - **Scope 2 / 3 → v2.** Not in the data; CCTS's grid-power treatment needs the electricity figures Nimbus hasn't supplied yet.
 - **Abatement / "what to do" modelling → v2.** v1 sizes the risk; choosing levers is a separate decision tool.
 - **A separate "Report" page → removed mid-build** once it duplicated the Plants module. Also dropped: auth, a "worst-case, every tonne charged" headline (see below).
+- **Upload, auth, and user-set year/price → deferred to the real build** (`TICKET.md`). The prototype runs on one committed sample sheet so it stays focused on proving the calculation, not on data plumbing.
 
 The scope cuts are in the repo (`SPEC.md` §9) so the next person inherits the reasoning, not just the result.
 
@@ -39,4 +40,4 @@ The scope cuts are in the repo (`SPEC.md` §9) so the next person inherits the r
 
 The judgment stayed mine: AI proposed, I decided — the transition-vs-physical call, the "gross vs net CCTS bill" framing, keeping targets as uploadable rather than guessed.
 
-**Where AI was wrong, and how I caught it.** Early on, AI summed the 9 plants' cement output as **14.35 Mt** and concluded Nimbus was "~40% dirtier than its notified peers." The real total is **18.35 Mt** — it had dropped plants from the sum. I caught it by re-running the figure against the raw CSV before it went into any board-facing claim; corrected, Nimbus sits *mid-to-high* vs peers, not 40% above. Two more conceptual errors were caught the same way, by going back to the gazette: AI first framed the bill as "every tonne charged" (CCTS only charges the gap above target), and first scored the grinding units at **zero** (the gazette has a separate grinding sub-sector — they're small, not zero). The lesson I applied throughout: let AI draft the number, but verify every board-facing figure against the primary source.
+**Where AI was wrong, and how I caught it.** I first set the carbon price at **EU ETS levels** (~€80 ≈ ₹7,000+/t) — the number that comes to mind for "carbon price". Reading **India's own gazette and the BEE compliance procedure** showed India runs a different mechanism: per-plant **intensity** targets, with an early domestic market priced far lower (indicatively ~**₹1,000/t**, set by BEE each cycle, not yet trading). So the entire price basis was wrong by ~7×; I corrected it down and labelled it as an India-grounded assumption with a slider to stress-test. Two smaller slips were caught the same way — by checking against the primary source before any figure reached a board claim: AI summed the 9 plants' output as **14.35 Mt** (it is **18.35 Mt**, which had inflated a "40% dirtier than peers" line), and first scored the grinding units at **zero** (the gazette has a dedicated grinding sub-sector — they're small, not zero). The rule I applied throughout: let AI draft the number, but verify every board-facing figure against the gazette.

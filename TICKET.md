@@ -1,37 +1,63 @@
-# Ticket: Productionise TransCarbo v1 for Nimbus
+# Ticket: Build TransCarbo for real customers
 
-**For:** Engineer taking over the prototype · **From:** Product · **Est:** ~1 week
-**Reference build:** this repo (runs, tested, deployed). Spec: `SPEC.md`. Live: https://transcarbo.vercel.app
+**Live prototype:** https://transcarbo.vercel.app · **Code:** this repo · **Reference spec:** `SPEC.md`
 
-## What this is
-TransCarbo answers one board question: *what will carbon cost Nimbus today and by 2040?* It computes each plant's CCTS carbon-credit bill = `(intensity − target) × equivalent output × credit price`, ranks the 9 plants, and lets Meera stress-test the price. **Transition risk only; physical risk is v2.** The prototype already implements all of this — engine, 4 screens, upload, map. Your job is to make it run on Nimbus's *real* data, not the sample.
+## What this product does (the outcome)
+TransCarbo helps a company estimate its **cost of carbon** under transition risk — the cost of the shift to a low-carbon economy — by comparing each plant's emission **intensity** against the **government's suggested target**, and shows **which plants need the most attention** for a chosen period.
 
-## Done when
-- The 9 plants show Nimbus's audited FY2025-26 figures and their **official** CCTS targets (badge reads "Official", not "Assumed").
-- The Overview headline and board-facing numbers are signed off by Meera + the auditor.
-- CI runs the test suite on every push; prod deploys from `main`.
+**Why that matters, in one line:** every factory that emits CO2 must cut its emissions to a government target. Miss the target, and the company has to **buy carbon credits, which cost money**. This product answers: *how much will that cost — now, and later?*
 
-## Do this
-1. **Replace sample data.** Swap `data/nimbus_cement_plants.csv` for the audited figures from Nimbus's sustainability + finance teams. Schema is fixed (see the file header); the upload template (`/upload`) documents every column.
-2. **Load official targets.** Enter each plant's notified FY2026-27 GEI target (the gazette Schedule, Table 2) into `official_target_gei_fy2026_27`. This removes the biggest assumption. Until then plants stay "Assumed".
-3. **Confirm sub-sector per plant.** The engine assumes integrated plants are PPC. Check each against its gazette row (PPC vs OPC) and set peer group accordingly — it drives the peer benchmark only, not the bill.
-4. **Verify the price inputs with Meera.** `utils/assumptions.ts`: today ₹1,000/t, 2040 ₹8,000/t, stress ₹25,000/t. All labelled assumptions; the slider covers the range. Replace with Nimbus's treasury view if they have one.
-5. **CI + dependencies.** Add a GitHub Action running `npm ci && npm test && npm run build`. Resolve the `npm audit` items (11, 1 high) that come from ExcelJS's transitive deps — pin or replace; they only run in the browser upload path.
+## How the number is worked out
+```
+For each plant:
+  output    = cement it makes  (+ clinker it ships to other plants, converted to cement)
+  intensity = CO2 emitted ÷ output             → tonnes of CO2 per tonne of cement
+  target    = the government target for that plant
+  gap       = (intensity − target) × output    → tonnes of CO2 over the limit
+  bill      = gap × carbon-credit price         → ₹
 
-## Engine facts (don't re-derive)
-- Equivalent output: integrated = `cement + clinker_shipped / clinker_factor`; grinding = `cement`. Shipped clinker is counted at the plant that makes it (no double-count).
-- Negative gap = plant beats target = **earns** credits; nets into the company total.
-- Penalty case = 2 × bill (gazette Rule 6). "Today" = FY2026-27, the first full compliance year.
-- Acceptance numbers are frozen as tests (`tests/engine.test.ts`, `npm test`): e.g. company bill today ₹30.4 cr, 2040 ₹2,207 cr (22.8% of revenue). If real data changes these, update the fixtures with the finance team's sign-off, not silently.
+If intensity is below target, the plant is under the limit and earns credits (negative bill).
+Company bill = sum of all plant bills.
+```
 
-## Edge cases (handled — keep them)
-- Upload with a bad/missing cell → error names row + column, nothing loads.
-- `latitude`/`longitude` optional; both-or-neither; missing → map disabled, app still works.
-- `clinker_shipped > clinker_produced`, non-numeric, negative → rejected with a message.
-- A plant below target shows "Earns ₹X cr" in green, not a negative bill.
+**Terms (only the ones this product uses):**
+- **Intensity** — how dirty each tonne is (CO2 per tonne of cement). Lower is cleaner.
+- **Target** — the government's CO2-per-tonne limit for that specific plant.
+- **Gap / credits to buy** — tonnes of CO2 above the target; one credit per tonne.
+- **Bill (absolute)** — gap × price, in ₹. Plants are ranked by this, worst-paying first.
+- **Output (equivalent)** — puts full plants (kiln + grinder) and grinding-only units on the same footing; clinker is counted once, at the plant that makes it.
 
-## Open questions (decide before go-live; none block the build)
-1. **Purchased grid power.** CCTS counts it (CEA grid factor); our data is scope-1 only, so bills are understated — most for grinding units. v2 adds an electricity (MWh) column. Confirm whether v1 ships with this caveat or waits.
-2. **Target path to 2040.** Post-FY2026-27 we assume −2%/yr. Replace if Nimbus has a filed decarbonisation trajectory.
-3. **CO2 held flat to 2040.** No abatement modelled. Fine for a risk ceiling; flag if Meera wants a "with plan" view (that's v2).
-4. **Who owns the data refresh** each compliance year, and where the audited CSV lives.
+## What's already built (the prototype)
+- A working UI on a **sample sheet** ([`data/nimbus_cement_plants.csv`](https://github.com/Shubham8089/transcarbo/blob/main/data/nimbus_cement_plants.csv) — this is the exact upload format), with the bill derived from the formula above and covered by tests (`npm test`).
+- **Assumptions**, each labelled on screen: carbon price (today ~₹1,000/t, 2040 ~₹8,000/t, stress ~₹25,000/t), and a per-plant target (the plant's own intensity cut by the sector's notified median until its official target is supplied).
+- **Overview** (total plants, bill this year, bill by 2040, split by type), **Plants** (ranked list + India map + per-plant detail, with a price slider), **Methodology**.
+
+## What to build next
+1. **Upload** — let a customer upload their own plants in the sheet format above and see their results. Ship the sample sheet as a downloadable template; validate every row and report errors clearly.
+2. **Auth** — accounts so each customer sees only their own data.
+3. **Flexible period + price** — let the user pick the financial year and set that year's carbon price, and recompute.
+4. **Better map** — replace the baked SVG outline with a proper basemap (Google Maps or a free API such as MapLibre/OpenStreetMap).
+5. **Firmer methodology** — load each plant's official notified target (flips "Assumed" → "Official"), add purchased grid power (CCTS counts it; the prototype doesn't yet), and cite sources.
+
+## How it works (flow)
+```mermaid
+flowchart LR
+  A["Upload plant data<br/>(Excel, given format)"] --> B["Per plant:<br/>intensity = CO2 ÷ output"]
+  B --> C{"intensity ><br/>govt target?"}
+  C -->|Yes| D["gap × carbon price<br/>= bill to pay"]
+  C -->|No| E["under target<br/>= earns credits"]
+  D --> F["Rank plants by bill<br/>+ show on map"]
+  E --> F
+  F --> G["Overview: total bill now & 2040,<br/>which plants need attention"]
+```
+
+## Edge cases (handled in the prototype — keep them)
+- Bad or missing cell on upload → name the row + column, load nothing.
+- Plant under target → show "Earns ₹X cr", not a negative number.
+- `clinker shipped > produced`, negatives, non-numbers → rejected with a message.
+- Coordinates optional (both or neither); missing → map hidden, everything else works.
+
+## Open questions (decide with the customer; none block the build)
+- Purchased grid power: ship with the caveat, or wait until plants supply electricity data?
+- Target path after the notified years: what trajectory to assume to 2040?
+- Where does the audited data live, and who refreshes it each compliance year?
